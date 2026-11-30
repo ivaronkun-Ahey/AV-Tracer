@@ -8,12 +8,14 @@ import { SIGNAL_LABELS, portLabel, deviceTypeLabel } from '../data/labels';
 import { cableMaxLength, CABLE_DESCRIPTION } from '../data/cables';
 import { signalColor } from './deviceGeometry';
 import NumberField from './NumberField';
+import { linkUsage, networkLoad } from '../sim/engine';
 
 const ConnectionInspector: React.FC = () => {
   const dispatch = useAppDispatch();
   const connectionId = useAppSelector((s) => s.canvas.selectedConnectionId);
   const connections = useAppSelector((s) => s.canvas.connections);
   const devices = useAppSelector((s) => s.canvas.devices);
+  const simulation = useAppSelector((s) => s.canvas.simulation);
 
   const conn = connections.find((c) => c.id === connectionId);
   if (!conn) return null;
@@ -24,6 +26,15 @@ const ConnectionInspector: React.FC = () => {
   const toPort = toDev?.ports.find((p) => p.id === conn.to.port);
 
   const sig = fromPort?.signal_type || 'control';
+  // Нагрузка сетевого кабеля потоками видео — по результату симуляции
+  const linkLoad = (() => {
+    if (!simulation || sig !== 'network') return null;
+    const byId = Object.fromEntries(devices.map((d) => [d.id, d]));
+    const load = networkLoad(simulation.signal_flows, byId, connections).get(conn.id);
+    if (!load) return null;
+    const usage = linkUsage(load, fromDev, toDev);
+    return { ...usage, names: usage.sources.map((id) => byId[id]?.tag ?? byId[id]?.model ?? id).join(', ') };
+  })();
   const color = signalColor(sig);
   const maxLen = cableMaxLength(conn.cable_type);
   const tooLong = conn.cable_length > maxLen;
@@ -80,6 +91,11 @@ const ConnectionInspector: React.FC = () => {
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
         {CABLE_DESCRIPTION[conn.cable_type] || ''}
       </Typography>
+      {linkLoad && (
+        <Typography variant="body2" sx={{ mb: 2 }} data-testid="network-load">
+          Потоки видео: {linkLoad.total} из {linkLoad.capacity} Мбит/с ({linkLoad.names})
+        </Typography>
+      )}
 
       <NumberField
         key={conn.id}

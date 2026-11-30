@@ -680,7 +680,8 @@
                 "resolution": "3840x2160",
                 "fps": 60,
                 "ptz": true,
-                "zoom": 20
+                "zoom": 20,
+                "bitrate_mbps": 20
               },
               "power": {
                 "supply": "adapter",
@@ -701,7 +702,8 @@
                 "resolution": "1920x1080",
                 "fps": 60,
                 "ptz": true,
-                "zoom": 20
+                "zoom": 20,
+                "bitrate_mbps": 20
               },
               "power": {
                 "supply": "adapter",
@@ -722,7 +724,8 @@
                 "resolution": "3840x2160",
                 "fps": 60,
                 "ptz": true,
-                "zoom": 15
+                "zoom": 15,
+                "bitrate_mbps": 20
               },
               "power": {
                 "supply": "adapter",
@@ -1239,7 +1242,8 @@
               "default_properties": {
                 "codec": "PURE3",
                 "max_resolution": "3840x2160",
-                "latency_ms": 1
+                "latency_ms": 1,
+                "bitrate_mbps": 600
               },
               "specs": {
                 "rack_units": 1
@@ -1436,7 +1440,8 @@
                 "ports": 24,
                 "poe": false,
                 "managed": true,
-                "vlan": true
+                "vlan": true,
+                "port_speed_mbps": 1000
               },
               "specs": {
                 "rack_units": 1
@@ -1458,7 +1463,8 @@
                 "ports": 24,
                 "poe": true,
                 "managed": true,
-                "poe_budget_w": 190
+                "poe_budget_w": 190,
+                "port_speed_mbps": 1000
               },
               "specs": {
                 "rack_units": 1,

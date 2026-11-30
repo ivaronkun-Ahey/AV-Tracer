@@ -171,7 +171,8 @@ export const PROPERTY_LABELS: Record<string, string> = {
   loop_out: 'Сквозной выход',
   // AV-over-IP / стриминг
   codec: 'Кодек',
-  bitrate_mbps: 'Битрейт (Мбит/с)',
+  bitrate_mbps: 'Поток по сети (Мбит/с)',
+  port_speed_mbps: 'Скорость портов (Мбит/с)',
   latency_ms: 'Задержка (мс)',
   // Сеть и управление
   screen_size_in: 'Диагональ экрана (")',

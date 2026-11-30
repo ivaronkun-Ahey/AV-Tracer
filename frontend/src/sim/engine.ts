@@ -520,6 +520,11 @@ export function runSimulation(devices: Device[], connections: Connection[]): Sim
   errors.push(...power.errors);
   warnings.push(...power.warnings);
 
+  // Пропускная способность сети: по каждому сетевому кабелю — потоки видео
+  // (AV-over-IP, IP-камеры). Поток к нескольким декодерам идёт по кабелю один раз
+  // (мультикаст), поэтому считаются разные источники потоков, а не тракты.
+  for (const issue of networkLoadIssues(videoFlows, byId, signal)) warnings.push(issue);
+
   // Кодек ВКС: дальней стороне нужны сеть, камера и микрофоны, а изображение и звук
   // собеседников выводятся на дисплей и колонки
   const flows = [...audioFlows, ...videoFlows].filter((f) => f.status !== 'error');
@@ -875,4 +880,89 @@ export function runSimulation(devices: Device[], connections: Connection[]): Sim
       ? { incomplete: { sources: [...new Set(incompleteSources)], sinks: [...new Set([...unexamined.audio, ...unexamined.video])] } }
       : {}),
   };
+}
+
+/** Скорость сетевого порта по умолчанию, Мбит/с (Gigabit Ethernet). */
+export const DEFAULT_PORT_MBPS = 1000;
+/** Поток IP-камеры или стримера без указанного битрейта, Мбит/с. */
+const DEFAULT_STREAM_MBPS = 20;
+
+/** Скорость порта устройства: у коммутатора — свойство port_speed_mbps. */
+function portSpeed(d: Device | undefined): number {
+  return num(d?.properties?.port_speed_mbps, DEFAULT_PORT_MBPS);
+}
+
+export interface LinkLoad {
+  /** Источник потока (кодер, IP-камера) → битрейт, Мбит/с. */
+  streams: Map<string, number>;
+  /** Кто принимает потоки за этим кабелем (декодеры): каждому нужен один поток. */
+  receivers: Set<string>;
+}
+
+/**
+ * Нагрузка сетевых кабелей потоками видео. Подписки (IGMP) в модели нет, поэтому
+ * оценка: по кабелю идёт не больше потоков, чем приёмников за ним, и не больше,
+ * чем источников перед ним; берутся самые «тяжёлые» потоки.
+ */
+export function networkLoad(flows: SignalFlow[], byId: Record<string, Device>, connections: Connection[]): Map<string, LinkLoad> {
+  const load = new Map<string, LinkLoad>();
+  const isNet = (d: Device | undefined, port: string) => d?.ports.find((p) => p.id === port)?.signal_type === 'network';
+  for (const f of flows) {
+    if (f.type !== 'video' || !f.entry_ports) continue;
+    const cables: string[] = [];
+    let stream: { id: string; mbps: number } | null = null;
+    let receiver = '';
+    for (let i = 1; i < f.path.length; i++) {
+      const prev = f.path[i - 1];
+      const cur = f.path[i];
+      const entry = f.entry_ports[i];
+      const cable =
+        connections.find((c) => c.from.device === prev && c.to.device === cur && c.to.port === entry) ??
+        connections.find((c) => c.to.device === prev && c.from.device === cur && c.from.port === entry);
+      if (!cable || !isNet(byId[cable.from.device], cable.from.port) || !isNet(byId[cable.to.device], cable.to.port)) continue;
+      // Кто отправил поток в сеть: устройство, из которого сигнал впервые вышел в сетевой кабель
+      stream ??= { id: prev, mbps: num(byId[prev]?.properties?.bitrate_mbps, DEFAULT_STREAM_MBPS) };
+      cables.push(cable.id);
+      receiver = cur;
+    }
+    if (!stream) continue;
+    for (const id of cables) {
+      const entry = load.get(id) ?? { streams: new Map<string, number>(), receivers: new Set<string>() };
+      entry.streams.set(stream.id, stream.mbps);
+      entry.receivers.add(receiver);
+      load.set(id, entry);
+    }
+  }
+  return load;
+}
+
+/** Итог по кабелю: сколько Мбит/с из скольких и какие потоки (самые тяжёлые, не больше числа приёмников). */
+export function linkUsage(load: LinkLoad, from: Device | undefined, to: Device | undefined) {
+  const k = Math.min(load.streams.size, load.receivers.size);
+  const heaviest = [...load.streams.entries()].sort((x, y) => y[1] - x[1]).slice(0, k);
+  return {
+    total: heaviest.reduce((acc, [, mbps]) => acc + mbps, 0),
+    capacity: Math.min(portSpeed(from), portSpeed(to)),
+    sources: heaviest.map(([id]) => id),
+  };
+}
+
+function networkLoadIssues(flows: SignalFlow[], byId: Record<string, Device>, connections: Connection[]): SimIssue[] {
+  const issues: SimIssue[] = [];
+  for (const [id, load] of networkLoad(flows, byId, connections)) {
+    const c = connections.find((x) => x.id === id)!;
+    const a = byId[c.from.device];
+    const b = byId[c.to.device];
+    const { total, capacity, sources } = linkUsage(load, a, b);
+    if (total <= capacity) continue;
+    const names = sources.map((x) => byId[x]?.tag ?? byId[x]?.model ?? x).join(', ');
+    issues.push({
+      type: 'bandwidth',
+      device: c.from.device,
+      connection: c.id,
+      message: `По кабелю${c.label ? ` ${c.label}` : ''} между «${a.tag ?? a.model}» и «${b.tag ?? b.model}» идут потоки видео ${names} — ${total} Мбит/с больше ${capacity >= 1000 ? `${capacity / 1000} Гбит/с` : `${capacity} Мбит/с`}: изображение будет с артефактами или пропадёт; нужен канал быстрее (10 Гбит/с, SFP+) или меньше потоков через этот кабель`,
+      severity: 'medium',
+    });
+  }
+  return issues;
 }
