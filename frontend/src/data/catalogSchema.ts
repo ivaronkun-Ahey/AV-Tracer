@@ -134,7 +134,7 @@ export function parseCatalog(raw: unknown): EquipmentCategory[] {
         try {
           ports = item.ports.flatMap(expandPortSpec);
         } catch (e) {
-          throw new Error(`Ошибка в каталоге оборудования (${item._id}): ${(e as Error).message}`);
+          throw new Error(`Ошибка в каталоге оборудования (${item._id}): ${(e as Error).message}`, { cause: e });
         }
         const ids = ports.map((p) => p.id);
         const dup = ids.find((id, i) => ids.indexOf(id) !== i);
