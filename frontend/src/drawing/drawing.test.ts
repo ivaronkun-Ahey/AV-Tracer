@@ -6,8 +6,8 @@ import { withDeviceTags } from '../data/deviceTags';
 import { createDevice, findEquipment } from '../data/equipment';
 import { Connection, ProjectDoc } from '../types/device.types';
 import { contentRect, primsBounds, sheetSize, wrapText } from './sheet';
-import { cableColumns, SPEC_COLUMNS, specRows, tablePages, cableRows } from './tables';
-import { connectionScheme, functionalLinks, structuralLinks } from './schemes';
+import { cableColumns, SPEC_COLUMNS, specRows, tablePages, cableRows, powerColumns, powerRows } from './tables';
+import { connectionScheme, functionalLinks, structuralLinks, withoutPower } from './schemes';
 import { MIN_SHEET_TEXT, placeOnSheet } from './layout';
 import { buildDrawingPdf } from './drawingSet';
 import { testFonts } from './testFonts';
@@ -56,6 +56,39 @@ describe('таблицы на листах', () => {
     expect(xlr.cells[5]).toBe('м');
     expect(xlr.cells[6]).toBe('80');
     expect(cableRows(concert()).filter((r) => !r.section).length).toBe(4 + 2);
+  });
+
+  it('таблица электрических нагрузок: устройства с питанием, итоги по помещениям; питание — в спецификации', () => {
+    const sum = (cols: { width: number }[]) => cols.reduce((a, c) => a + c.width, 0);
+    expect(sum(powerColumns(true))).toBe(395);
+    expect(sum(powerColumns(false))).toBe(395);
+    const rows = powerRows(concert());
+    // Питание нужно микшеру и усилителю (микрофон динамический, АС пассивные)
+    expect(rows.filter((r) => /^[A-Z]+-\d+$/.test(r.cells[0])).map((r) => r.cells[0])).toEqual(['MIX-01', 'AMP-01']);
+    const amp = rows.find((r) => r.cells[0] === 'AMP-01')!;
+    expect(amp.cells.slice(1, 4)).toEqual(['Усилитель Crown XLS 2502', 'Сцена', 'сеть ~230 В']);
+    expect(amp.cells[4]).toBe('розетка помещения');
+    expect(amp.cells[5]).toBe('300');
+    expect(rows.find((r) => r.cells[1] === 'Сцена' && !r.section)?.cells[5]).toBe('300');
+    expect(rows.find((r) => r.cells[1] === 'Всего по проекту')?.cells.slice(5, 9)).toEqual(['390', '1320', '1,9', '1331']);
+    const spec = specRows(concert()).find((r) => r.cells[0] === 'AMP-01')!;
+    expect(spec.cells[1]).toContain('питание: сеть ~230 В, 300 Вт');
+  });
+});
+
+describe('электропитание на схемах', () => {
+  it('структурная и функциональная схемы — без кабелей питания и распределителей', () => {
+    const p = EXAMPLE_PROJECTS.find((e) => e.id === 'power')!.build();
+    const devices = withDeviceTags(p.devices);
+    const doc: ProjectDoc = { devices, connections: withCableLabels(devices, p.connections), rooms: [] };
+    const signal = withoutPower(doc);
+    expect(signal.devices.map((d) => d.type)).not.toContain('pdu');
+    expect(signal.devices.map((d) => d.type)).not.toContain('ups');
+    expect(signal.connections.some((c) => c.cable_type === 'power')).toBe(false);
+    expect(functionalLinks(signal.devices, signal.connections).some((l) => l.label?.includes('230'))).toBe(false);
+    // Схема соединений — со всеми кабелями, включая питание
+    const prims = connectionScheme(doc).prims;
+    expect(prims.some((x) => x.kind === 'text' && x.text.startsWith('P-001'))).toBe(true);
   });
 });
 

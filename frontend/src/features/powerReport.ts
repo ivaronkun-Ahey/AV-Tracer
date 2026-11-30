@@ -24,6 +24,8 @@ export interface PowerRow {
   tag: string;
   device: string;
   type: string;
+  /** Наименование для таблиц: тип и модель; у типовых устройств — только модель (она и есть описание). */
+  name: string;
   room: string;
   rack: string;
   /** Способ питания: «сеть ~230 В», «PoE+ (802.3at)»… */
@@ -99,6 +101,7 @@ export function powerReport({ devices, connections, rooms, racks = [] }: Project
       tag: tags[d.id] ?? '',
       device: `${d.manufacturer === 'Типовое' ? '' : `${d.manufacturer} `}${d.model}`,
       type: deviceTypeLabel(d.type),
+      name: d.manufacturer === 'Типовое' ? d.model : `${deviceTypeLabel(d.type)} ${d.manufacturer} ${d.model}`,
       room: roomNameOf(rooms, d.room),
       rack: racks.find((r) => r.id === d.rack?.rack)?.name ?? '',
       supply: supplyText(d),

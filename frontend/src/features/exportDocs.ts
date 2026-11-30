@@ -338,7 +338,7 @@ export function documentationHtml(imageUrl: string, { devices, connections, room
       : `<h2>Электропитание</h2>
   ${table(
     ['Обозначение', 'Устройство', ...roomCol('Помещение'), 'Питание', 'Откуда питание', 'Потребление, Вт', 'Наибольшее, Вт'],
-    power.rows.map((r) => [r.tag, r.device, ...roomCol(r.room), r.supply, r.feed, r.watts, r.wattsMax])
+    power.rows.map((r) => [r.tag, r.name, ...roomCol(r.room), r.supply, r.feed, r.watts, r.wattsMax])
   )}
   <h2>Итого по питанию</h2>
   <div class="totals">${table(

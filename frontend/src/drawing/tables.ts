@@ -273,16 +273,18 @@ export function powerRows(doc: ProjectDoc): TableRow[] {
   const withRooms = doc.rooms.length > 0;
   const report = powerReport(doc);
   const num = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+  // Ток малых нагрузок не округляется до нуля
+  const amps = (watts: number) => (watts > 0 && ampsOf(watts) < 0.1 ? '<0,1' : num(ampsOf(watts)));
   const rows: TableRow[] = report.rows.map((r) => ({
     cells: [
       r.tag,
-      `${r.type} ${r.device}`,
+      r.name,
       ...(withRooms ? [r.room] : []),
       r.supply,
       r.feed,
       r.supply.startsWith('фантом') ? '—' : num(r.watts),
       r.supply.startsWith('фантом') ? '—' : num(r.wattsMax),
-      num(ampsOf(r.watts)),
+      amps(r.watts),
       String(btuOf(r.watts)),
       r.state === 'работает' ? '' : r.state,
     ],
@@ -293,7 +295,7 @@ export function powerRows(doc: ProjectDoc): TableRow[] {
     cells[1] = name;
     cells[width - 5] = num(t.watts);
     cells[width - 4] = num(t.wattsMax);
-    cells[width - 3] = num(t.amps);
+    cells[width - 3] = amps(t.watts);
     cells[width - 2] = String(t.btu);
     return { cells };
   };
@@ -302,7 +304,7 @@ export function powerRows(doc: ProjectDoc): TableRow[] {
   for (const g of report.racks) rows.push(total(`Шкаф ${g.name}`, g.totals));
   rows.push(total('Всего по проекту', report.total));
   rows.push({
-    cells: ['', 'Потребление ориентировочное (по каталогу); ток — при 230 В, cos φ ≈ 0,9; тепловыделение принято равным потреблению', ...Array(width - 2).fill('')],
+    cells: ['', 'Потребление ориентировочное (по каталогу); ток — при 230 В и коэффициенте мощности 0,9; тепловыделение принято равным потреблению', ...Array(width - 2).fill('')],
   });
   return rows;
 }
