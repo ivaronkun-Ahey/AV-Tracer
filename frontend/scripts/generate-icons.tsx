@@ -46,6 +46,7 @@ import ElectricalServices from '@mui/icons-material/ElectricalServices';
 import BatteryChargingFull from '@mui/icons-material/BatteryChargingFull';
 import PowerSettingsNew from '@mui/icons-material/PowerSettingsNew';
 import PowerInput from '@mui/icons-material/PowerInput';
+import ElectricMeter from '@mui/icons-material/ElectricMeter';
 
 const ICONS: Record<string, SvgIconComponent> = {
   microphone: Mic,
@@ -80,6 +81,7 @@ const ICONS: Record<string, SvgIconComponent> = {
   controller: DeveloperBoard,
   wireless_ap: Wifi,
   touch_panel: TabletMac,
+  power_panel: ElectricMeter,
   pdu: ElectricalServices,
   power_sequencer: PowerSettingsNew,
   ups: BatteryChargingFull,

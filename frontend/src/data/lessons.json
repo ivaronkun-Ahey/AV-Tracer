@@ -805,6 +805,63 @@
         { "type": "no_issue", "text": "Всё оборудование получает питание", "issues": ["no_power", "power_off"] },
         { "type": "no_errors", "text": "В схеме нет ошибок" }
       ]
+    },
+    {
+      "id": "fix-breaker",
+      "title": "Неисправность: выбивает автомат",
+      "kind": "troubleshoot",
+      "level": 3,
+      "allowFixes": false,
+      "goal": "В зале LED-экран и проектор включили через один блок розеток. При включении срабатывает автомат QF1 в щите, и гаснет всё. Перераспределите питание так, чтобы автомат не срабатывал и работали экран и проектор.",
+      "theory": "Автомат групповой линии защищает её кабель: если ток больше номинала, автомат отключает линию. Мощность линии — ток × 230 В: 10 А — около 2,3 кВт, 16 А — около 3,7 кВт. Номинал автомата подобран под сечение кабеля линии, поэтому его не увеличивают, а мощную нагрузку разносят по разным линиям. LED-экраны и проекторы потребляют киловатты.",
+      "hints": [
+        "Выберите щит: в разделе «Питание» видно, что QF1 сработал от перегрузки и какая на линии нагрузка.",
+        "Экран — около 1,5 кВт, проектор — около 1 кВт, а QF1 — 10 А (≈ 2,3 кВт). Есть свободная линия QF2 на 16 А.",
+        "Удалите кабель питания проектора от блока розеток и подключите вход питания проектора к линии QF2 щита."
+      ],
+      "palette": ["generic-power-panel-6", "generic-pdu-8", "absen-led-wall", "barco-f90", "generic-laptop", "brightsign-xt1144"],
+      "start": {
+        "devices": [
+          { "id": "pc", "eq": "generic-laptop", "x": 40, "y": 80 },
+          { "id": "mp", "eq": "brightsign-xt1144", "x": 40, "y": 260 },
+          { "id": "proj", "eq": "barco-f90", "x": 400, "y": 80 },
+          { "id": "led", "eq": "absen-led-wall", "x": 400, "y": 260 },
+          { "id": "pdu", "eq": "generic-pdu-8", "x": 760, "y": 80 },
+          { "id": "qf", "eq": "generic-power-panel-6", "x": 1100, "y": 80, "props": { "breaker:pwr_out_1": 10 } }
+        ],
+        "connections": [
+          { "from": "pc.hdmi_out", "to": "proj.hdmi_in_1", "length": 10 },
+          { "from": "mp.hdmi_out", "to": "led.hdmi_in", "length": 5 },
+          { "from": "qf.pwr_out_1", "to": "pdu.pwr_in", "length": 20 },
+          { "from": "pdu.pwr_out_1", "to": "proj.pwr_in", "length": 2 },
+          { "from": "pdu.pwr_out_2", "to": "led.pwr_in", "length": 2 },
+          { "from": "pdu.pwr_out_3", "to": "mp.pwr_in", "length": 2 }
+        ]
+      },
+      "solution": {
+        "devices": [
+          { "id": "pc", "eq": "generic-laptop", "x": 40, "y": 80 },
+          { "id": "mp", "eq": "brightsign-xt1144", "x": 40, "y": 260 },
+          { "id": "proj", "eq": "barco-f90", "x": 400, "y": 80 },
+          { "id": "led", "eq": "absen-led-wall", "x": 400, "y": 260 },
+          { "id": "pdu", "eq": "generic-pdu-8", "x": 760, "y": 80 },
+          { "id": "qf", "eq": "generic-power-panel-6", "x": 1100, "y": 80, "props": { "breaker:pwr_out_1": 10 } }
+        ],
+        "connections": [
+          { "from": "pc.hdmi_out", "to": "proj.hdmi_in_1", "length": 10 },
+          { "from": "mp.hdmi_out", "to": "led.hdmi_in", "length": 5 },
+          { "from": "qf.pwr_out_1", "to": "pdu.pwr_in", "length": 20 },
+          { "from": "qf.pwr_out_2", "to": "proj.pwr_in", "length": 20 },
+          { "from": "pdu.pwr_out_2", "to": "led.pwr_in", "length": 2 },
+          { "from": "pdu.pwr_out_3", "to": "mp.pwr_in", "length": 2 }
+        ]
+      },
+      "checks": [
+        { "type": "reaches", "text": "Изображение ноутбука доходит до проектора", "domain": "video", "from": { "type": "computer" }, "to": { "type": "projector" } },
+        { "type": "reaches", "text": "Изображение медиаплеера доходит до LED-экрана", "domain": "video", "from": { "type": "media_player" }, "to": { "type": "display" } },
+        { "type": "no_issue", "text": "Автоматы щита не срабатывают, оборудование получает питание", "issues": ["breaker_trip", "no_power"] },
+        { "type": "no_errors", "text": "В схеме нет ошибок" }
+      ]
     }
   ]
 }

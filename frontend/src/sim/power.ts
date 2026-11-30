@@ -64,7 +64,9 @@ export const SUPPLY_LABEL: Record<PowerSupply, string> = {
 };
 
 /** Распределители питания: розетки — порты pwr_out. */
-const DISTRIBUTORS = new Set(['pdu', 'power_sequencer', 'ups']);
+const DISTRIBUTORS = new Set(['pdu', 'power_sequencer', 'ups', 'power_panel']);
+/** Номинал автомата групповой линии щита по умолчанию, А. */
+export const DEFAULT_BREAKER_A = 16;
 
 /** Откуда приходит питание. */
 export type PowerFeed =
@@ -98,9 +100,21 @@ export interface DevicePower {
   poeClass?: PoeClass;
 }
 
+/** Групповая линия щита: автомат и нагрузка. */
+export interface PanelLine {
+  port: string;
+  /** Обозначение автомата: QF1… */
+  label: string;
+  watts: number;
+  wattsMax: number;
+  breakerA: number;
+  /** Автомат сработал от перегрузки — линия обесточена. */
+  tripped: boolean;
+}
+
 export interface SourceLoad {
   device: string;
-  kind: 'pdu' | 'power_sequencer' | 'ups';
+  kind: 'pdu' | 'power_sequencer' | 'ups' | 'power_panel';
   /** Нагрузка сейчас и наибольшая, Вт. */
   watts: number;
   wattsMax: number;
@@ -111,6 +125,8 @@ export interface SourceLoad {
   onBattery?: boolean;
   /** Время работы от батареи при текущей нагрузке, мин. */
   runtimeMin?: number;
+  /** Щит: групповые линии. */
+  lines?: PanelLine[];
 }
 
 export interface PoeLoad {
@@ -160,6 +176,17 @@ const portTitle = (id: string) => {
   const m = /^pwr_out_(\d+)$/.exec(id);
   return m ? `розетка ${m[1]}` : id.replace(/_/g, ' ').toUpperCase();
 };
+/** Выход распределителя в сообщениях: «розетка 3 «PDU-01»» или «автомат QF3 «ЩР-01»». */
+function outletName(d: Device, portId: string): { name: string; off: string } {
+  if (d.type === 'power_panel') {
+    const label = d.ports.find((p) => p.id === portId)?.label ?? portTitle(portId);
+    return { name: `автомат ${label} «${nameOf(d)}»`, off: 'выключен' };
+  }
+  return { name: `${portTitle(portId)} «${nameOf(d)}»`, off: 'выключена' };
+}
+const outletKey = (device: string, port: string) => `${device}\u0000${port}`;
+/** Номинал автомата линии щита, А. */
+export const breakerOf = (panel: Device, portId: string) => num(panel.properties?.[`breaker:${portId}`], DEFAULT_BREAKER_A);
 
 /** Способ питания устройства: выбранный источник, если их два, иначе из каталога (у старых файлов — по признакам). */
 export function powerSupplyOf(d: Device): PowerSupply | null {
@@ -217,7 +244,33 @@ export function isPowerConnection(byId: Record<string, Device>, c: Connection): 
 /** Есть ли у устройства выключатель питания. */
 export const hasPowerSwitch = (d: Device) => typeof d.properties?.power_on === 'boolean';
 
+/**
+ * Расчёт в два прохода: сначала нагрузки линий щитов, затем — с отключёнными
+ * автоматами перегруженных линий (всё, что от них питается, обесточено).
+ */
 export function analyzePower(devices: Device[], connections: Connection[]): PowerAnalysis {
+  const first = analyzeOnce(devices, connections, new Set());
+  const trips = first.sources.flatMap((s) =>
+    (s.lines ?? []).filter((l) => l.watts > l.breakerA * MAINS_VOLTAGE).map((l) => ({ panel: s.device, line: l }))
+  );
+  if (trips.length === 0) return first;
+  const second = analyzeOnce(devices, connections, new Set(trips.map((t) => outletKey(t.panel, t.line.port))));
+  for (const { panel, line } of trips) {
+    // Показываем нагрузку, от которой сработал автомат
+    const shown = second.sources.find((x) => x.device === panel)?.lines?.find((l) => l.port === line.port);
+    if (shown) Object.assign(shown, { watts: line.watts, wattsMax: line.wattsMax });
+    const d = devices.find((x) => x.id === panel)!;
+    second.errors.unshift({
+      type: 'breaker_trip',
+      device: panel,
+      message: `Сработал автомат ${line.label} «${nameOf(d)}»: нагрузка линии ${round1(line.watts)} Вт (${ampsOf(line.watts)} А) больше ${line.breakerA} А — всё, что питается от этой линии, обесточено; разнесите нагрузку по разным линиям`,
+      severity: 'high',
+    });
+  }
+  return second;
+}
+
+function analyzeOnce(devices: Device[], connections: Connection[], tripped: Set<string>): PowerAnalysis {
   const byId: Record<string, Device> = Object.create(null);
   for (const d of devices) byId[d.id] = d;
 
@@ -271,15 +324,18 @@ export function analyzePower(devices: Device[], connections: Connection[]): Powe
         : { live: false, feed, reason: `нет напряжения на входе «${nameOf(up)}»: ${upstream.reason}`, fix: upstream.fix };
     }
     const source = resolve(up);
-    const where = `${portTitle(cable.from.port)} «${nameOf(up)}»`;
+    const { name: where, off } = outletName(up, cable.from.port);
     if (!source.powered) {
       return { live: false, feed, reason: `${where}: ${source.switchedOn ? source.reason : `«${nameOf(up)}» выключен`}`, fix: source.fix };
+    }
+    if (tripped.has(outletKey(up.id, cable.from.port))) {
+      return { live: false, feed, reason: `сработал ${where} — перегрузка линии` };
     }
     if (up.properties?.[`outlet:${cable.from.port}`] === false) {
       return {
         live: false,
         feed,
-        reason: `${where} выключена`,
+        reason: `${where} ${off}`,
         fix: { kind: 'set_property', label: `Включить ${where}`, device: up.id, property: `outlet:${cable.from.port}`, value: true },
       };
     }
@@ -506,7 +562,26 @@ export function analyzePower(devices: Device[], connections: Connection[]): Powe
     return { watts, wattsMax };
   }
 
-  // --- Блоки розеток, секвенсоры, ИБП: нагрузка относительно номинала ---
+  /** Все устройства, которые питаются через этот выход (с вложенными блоками и цепочками). */
+  const downstream = (device: string, port: string): Device[] => {
+    const found: Device[] = [];
+    const seen = new Set([device]);
+    const queue = [{ device, port }];
+    while (queue.length) {
+      const cur = queue.shift()!;
+      for (const c of cablesAt(cur.device, cur.port)) {
+        if (c.from.device !== cur.device) continue;
+        const d = byId[c.to.device];
+        if (!d || seen.has(d.id)) continue;
+        seen.add(d.id);
+        found.push(d);
+        for (const p of d.ports) if (p.signal_type === 'mains' && p.direction === 'output') queue.push({ device: d.id, port: p.id });
+      }
+    }
+    return found;
+  };
+
+  // --- Щиты, блоки розеток, секвенсоры, ИБП: нагрузка относительно номинала ---
   const sources: SourceLoad[] = [];
   for (const d of devices) {
     if (!DISTRIBUTORS.has(d.type)) continue;
@@ -519,7 +594,8 @@ export function analyzePower(devices: Device[], connections: Connection[]): Powe
       wattsMax += l.wattsMax;
     }
     const ups = d.type === 'ups';
-    const ratingW = ups ? num(d.properties?.rating_w, 0) : num(d.properties?.rating_a, 16) * MAINS_VOLTAGE;
+    const panel = d.type === 'power_panel';
+    const ratingW = ups ? num(d.properties?.rating_w, 0) : num(d.properties?.rating_a, panel ? 40 : 16) * MAINS_VOLTAGE;
     const s = result[d.id];
     const used = outlets.filter((p) => cablesAt(d.id, p.id).some((c) => c.from.device === d.id)).length;
     const entry: SourceLoad = {
@@ -548,10 +624,46 @@ export function analyzePower(devices: Device[], connections: Connection[]): Powe
         });
       }
     }
+    if (panel) {
+      entry.lines = outlets.map((p) => {
+        const l = loadThrough(d.id, p.id, new Set([d.id]));
+        return {
+          port: p.id,
+          label: p.label ?? portTitle(p.id),
+          watts: round1(l.watts),
+          wattsMax: round1(l.wattsMax),
+          breakerA: breakerOf(d, p.id),
+          tripped: tripped.has(outletKey(d.id, p.id)),
+        };
+      });
+      for (const line of entry.lines) {
+        if (line.tripped || line.wattsMax <= line.breakerA * MAINS_VOLTAGE) continue;
+        warnings.push({
+          type: 'breaker_headroom',
+          device: d.id,
+          message: `Линия ${line.label} «${nameOf(d)}»: при наибольшей нагрузке ${round1(line.wattsMax)} Вт (${ampsOf(line.wattsMax)} А) больше автомата ${line.breakerA} А — на пиках он может сработать`,
+          severity: 'low',
+        });
+      }
+      // Звук и свет на одной линии: помехи от диммеров и импульсных блоков питания приборов слышны в колонках
+      for (const p of outlets) {
+        const fed = downstream(d.id, p.id);
+        const audio = fed.find((x) => x.category === 'audio' && powerSupplyOf(x));
+        const light = fed.find((x) => x.type === 'light_fixture');
+        if (audio && light) {
+          warnings.push({
+            type: 'mixed_circuit',
+            device: d.id,
+            message: `На линии ${p.label ?? portTitle(p.id)} «${nameOf(d)}» и звук («${nameOf(audio)}»), и свет («${nameOf(light)}») — помехи от диммеров слышны в колонках; питайте звук и свет от разных линий`,
+            severity: 'low',
+          });
+        }
+      }
+    }
     sources.push(entry);
     if (ratingW <= 0) continue;
-    const what = ups ? 'ИБП' : d.type === 'power_sequencer' ? 'секвенсора' : 'блока розеток';
-    const rated = ups ? `${ratingW} Вт` : `${num(d.properties?.rating_a, 16)} А (${ratingW} Вт)`;
+    const what = ups ? 'ИБП' : d.type === 'power_sequencer' ? 'секвенсора' : panel ? 'щита' : 'блока розеток';
+    const rated = ups ? `${ratingW} Вт` : `${num(d.properties?.rating_a, panel ? 40 : 16)} А (${ratingW} Вт)`;
     if (watts > ratingW) {
       errors.push({
         type: 'power_overload',
@@ -565,7 +677,7 @@ export function analyzePower(devices: Device[], connections: Connection[]): Powe
         device: d.id,
         message: ups
           ? `ИБП «${nameOf(d)}»: при наибольшей нагрузке ${round1(wattsMax)} Вт запаса нет (больше ${HEADROOM * 100} % от ${ratingW} Вт)`
-          : `Блок «${nameOf(d)}»: при наибольшей нагрузке ${round1(wattsMax)} Вт больше номинала ${rated} — на пиках может сработать автомат`,
+          : `${panel ? 'Щит' : 'Блок'} «${nameOf(d)}»: при наибольшей нагрузке ${round1(wattsMax)} Вт больше номинала ${rated} — на пиках может сработать ${panel ? 'вводной ' : ''}автомат`,
         severity: 'low',
       });
     }

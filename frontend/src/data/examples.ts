@@ -223,10 +223,10 @@ export const EXAMPLE_PROJECTS: ExampleProject[] = [
     id: 'power',
     name: 'Электропитание аппаратной (ИБП, блок розеток, PoE)',
     description:
-      'Звук переговорной по Dante: массив и панель — по PoE+ от коммутатора; коммутатор и контроллер — через ИБП и блок розеток; процессор и усилитель — от секвенсора (усилитель включается последним)',
+      'Звук переговорной по Dante: массив и панель — по PoE+ от коммутатора; коммутатор и контроллер — через ИБП и блок розеток; процессор и усилитель — от секвенсора (усилитель включается последним); ИБП и секвенсор — от разных линий щита',
     build: () => {
       const mic = instantiate('shure-mxa910', 'w_mic', 40, 80);
-      const panel = instantiate('crestron-tsw770', 'w_tp', 40, 240);
+      const touch = instantiate('crestron-tsw770', 'w_tp', 40, 240);
       const ctrl = instantiate('crestron-cp3', 'w_cp', 40, 400);
       const sw = instantiate('netgear-gs728tp', 'w_sw', 340, 80);
       const dsp = instantiate('qsc-core-110f', 'w_dsp', 640, 80);
@@ -236,13 +236,14 @@ export const EXAMPLE_PROJECTS: ExampleProject[] = [
       const ups = instantiate('generic-ups-1500', 'w_ups', 40, 700);
       const pdu = instantiate('generic-pdu-8', 'w_pdu', 340, 700);
       const seq = instantiate('generic-sequencer-8', 'w_seq', 640, 700);
+      const board = instantiate('generic-power-panel-6', 'w_qf', 940, 700);
       const power = (from: [string, string], to: string) => {
         const c = connect(from, [to, 'pwr_in'], 'power');
         c.cable_length = 2;
         return c;
       };
       return {
-        devices: [mic, panel, ctrl, sw, dsp, amp, spk1, spk2, ups, pdu, seq],
+        devices: [mic, touch, ctrl, sw, dsp, amp, spk1, spk2, ups, pdu, seq, board],
         connections: [
           connect(['w_mic', 'dante_out'], ['w_sw', 'eth_1'], 'cat6'),
           connect(['w_tp', 'eth'], ['w_sw', 'eth_2'], 'cat6'),
@@ -257,6 +258,8 @@ export const EXAMPLE_PROJECTS: ExampleProject[] = [
           power(['w_pdu', 'pwr_out_2'], 'w_cp'),
           power(['w_seq', 'pwr_out_1'], 'w_dsp'),
           power(['w_seq', 'pwr_out_8'], 'w_amp'),
+          power(['w_qf', 'pwr_out_1'], 'w_ups'),
+          power(['w_qf', 'pwr_out_2'], 'w_seq'),
         ],
       };
     },

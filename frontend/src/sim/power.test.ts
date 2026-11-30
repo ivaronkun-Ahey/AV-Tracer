@@ -168,6 +168,57 @@ describe('питание: блоки розеток, секвенсор, ИБП'
   });
 });
 
+describe('питание: щит и групповые линии', () => {
+  it('перегрузка линии — автомат срабатывает, всё на линии обесточено', () => {
+    const qf = make('generic-power-panel-6', 'qf', { 'breaker:pwr_out_1': 10 });
+    const pdu = make('generic-pdu-8', 'pdu');
+    const pc = make('generic-laptop', 'pc');
+    const proj = make('barco-f90', 'proj');
+    const led = make('absen-led-wall', 'led');
+    const cs = [
+      power('qf.pwr_out_1', 'pdu'),
+      power('pdu.pwr_out_1', 'proj'),
+      power('pdu.pwr_out_2', 'led'),
+      link('pc.hdmi_out', 'proj.hdmi_in_1', 'hdmi'),
+    ];
+    const r = runSimulation([qf, pdu, pc, proj, led], cs);
+    const trip = r.errors.find((e) => e.type === 'breaker_trip');
+    expect(trip?.message).toContain('Сработал автомат QF1 «QF»: нагрузка линии 2501 Вт');
+    expect(trip?.message).toContain('больше 10 А');
+    const a = analyzePower([qf, pdu, pc, proj, led], cs);
+    expect(a.devices.proj.powered).toBe(false);
+    expect(a.devices.proj.reason).toContain('сработал автомат QF1 «QF»');
+    const line = a.sources.find((x) => x.device === 'qf')!.lines![0];
+    expect(line).toMatchObject({ label: 'QF1', breakerA: 10, tripped: true, watts: 2501 });
+    // Проектор на своей линии 16 А — автоматы не срабатывают
+    const fixed = [power('qf.pwr_out_1', 'pdu'), power('qf.pwr_out_2', 'proj'), power('pdu.pwr_out_2', 'led'), cs[3]];
+    const ok = runSimulation([qf, pdu, pc, proj, led], fixed);
+    expect(types(ok)).not.toContain('breaker_trip');
+    expect(types(ok)).not.toContain('no_power');
+    // Наибольшая нагрузка экрана (4,5 кВт) больше 10 А — предупреждение о запасе
+    expect(ok.warnings.find((w) => w.type === 'breaker_headroom')?.message).toContain('Линия QF1');
+  });
+
+  it('автомат выключен вручную — подсказка и исправление', () => {
+    const qf = make('generic-power-panel-6', 'qf', { 'outlet:pwr_out_3': false });
+    const amp = make('crown-xls2502', 'amp');
+    const a = analyzePower([qf, amp], [power('qf.pwr_out_3', 'amp')]);
+    expect(a.devices.amp.reason).toBe('автомат QF3 «QF» выключен');
+    expect(a.devices.amp.fix).toMatchObject({ label: 'Включить автомат QF3 «QF»', property: 'outlet:pwr_out_3', value: true });
+  });
+
+  it('звук и свет на одной линии — предупреждение о помехах', () => {
+    const qf = make('generic-power-panel-6', 'qf');
+    const pdu = make('generic-pdu-8', 'pdu');
+    const mix = make('yamaha-mg12xu', 'mix');
+    const par = make('generic-led-par', 'par');
+    const shared = [power('qf.pwr_out_1', 'pdu'), power('pdu.pwr_out_1', 'mix'), power('pdu.pwr_out_2', 'par')];
+    expect(analyzePower([qf, pdu, mix, par], shared).warnings.find((w) => w.type === 'mixed_circuit')?.message).toContain('линии QF1');
+    const separate = [power('qf.pwr_out_1', 'mix'), power('qf.pwr_out_2', 'par')];
+    expect(types(analyzePower([qf, mix, par], separate))).not.toContain('mixed_circuit');
+  });
+});
+
 describe('питание: PoE', () => {
   /** Массив → коммутатор → процессор → активная колонка. */
   function dante(switchEq = 'netgear-gs728tp') {

@@ -1794,6 +1794,76 @@
           "name": "Power Distribution",
           "items": [
             {
+              "_id": "generic-power-panel-6",
+              "type": "power_panel",
+              "manufacturer": "Типовое",
+              "model": "Щит распределительный 6 линий",
+              "full_name": "Щит распределительный (типовой): вводной автомат 40 А, 6 групповых линий с автоматами QF1–QF6 по 16 А — для аппаратной, шкафов, зала и света",
+              "ports": [
+                {
+                  "id": "pwr_out_1",
+                  "type": "power",
+                  "direction": "output",
+                  "signal_type": "mains",
+                  "label": "QF1"
+                },
+                {
+                  "id": "pwr_out_2",
+                  "type": "power",
+                  "direction": "output",
+                  "signal_type": "mains",
+                  "label": "QF2"
+                },
+                {
+                  "id": "pwr_out_3",
+                  "type": "power",
+                  "direction": "output",
+                  "signal_type": "mains",
+                  "label": "QF3"
+                },
+                {
+                  "id": "pwr_out_4",
+                  "type": "power",
+                  "direction": "output",
+                  "signal_type": "mains",
+                  "label": "QF4"
+                },
+                {
+                  "id": "pwr_out_5",
+                  "type": "power",
+                  "direction": "output",
+                  "signal_type": "mains",
+                  "label": "QF5"
+                },
+                {
+                  "id": "pwr_out_6",
+                  "type": "power",
+                  "direction": "output",
+                  "signal_type": "mains",
+                  "label": "QF6"
+                }
+              ],
+              "default_properties": {
+                "rating_a": 40,
+                "breaker:pwr_out_1": 16,
+                "breaker:pwr_out_2": 16,
+                "breaker:pwr_out_3": 16,
+                "breaker:pwr_out_4": 16,
+                "breaker:pwr_out_5": 16,
+                "breaker:pwr_out_6": 16,
+                "outlet:pwr_out_1": true,
+                "outlet:pwr_out_2": true,
+                "outlet:pwr_out_3": true,
+                "outlet:pwr_out_4": true,
+                "outlet:pwr_out_5": true,
+                "outlet:pwr_out_6": true
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 0
+              }
+            },
+            {
               "_id": "generic-pdu-8",
               "type": "pdu",
               "manufacturer": "Типовое",

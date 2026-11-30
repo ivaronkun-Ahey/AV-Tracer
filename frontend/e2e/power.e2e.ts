@@ -18,7 +18,7 @@ test('питание: пример с ИБП и PoE, выключение уси
   await page.reload();
   await page.getByRole('button', { name: 'Примеры' }).click();
   await page.getByText('Электропитание аппаратной').click();
-  await expect(page.getByText('Устройств: 11')).toBeVisible();
+  await expect(page.getByText('Устройств: 12')).toBeVisible();
 
   // Схема рабочая; в панели симуляции — сводка по питанию
   await page.getByRole('button', { name: 'Симуляция' }).click();

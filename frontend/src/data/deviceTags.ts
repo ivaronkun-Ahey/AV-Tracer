@@ -34,6 +34,7 @@ const TAG_PREFIX: Record<string, string> = {
   controller: 'CTRL',
   wireless_ap: 'AP',
   touch_panel: 'TP',
+  power_panel: 'ЩР',
   pdu: 'PDU',
   power_sequencer: 'SEQ',
   ups: 'UPS',

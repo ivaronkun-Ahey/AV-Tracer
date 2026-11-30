@@ -137,9 +137,42 @@ const PowerSection: React.FC<{ device: Device }> = ({ device }) => {
             </Typography>
           )}
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-            Розетки (занято {source.outletsUsed} из {source.outletsTotal})
+            {source.lines ? 'Групповые линии' : 'Розетки'} (занято {source.outletsUsed} из {source.outletsTotal})
           </Typography>
-          {outlets.map((p) => {
+          {source.lines?.map((line) => {
+            const plugged = connections.find((c) => c.from.device === device.id && c.from.port === line.port);
+            const to = plugged && devices.find((d) => d.id === plugged.to.device);
+            const key = `outlet:${line.port}`;
+            return (
+              <Box key={line.port} sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }} data-testid={`panel-line-${line.label}`}>
+                <Switch
+                  size="small"
+                  checked={device.properties[key] !== false}
+                  onChange={(e) => set(key, e.target.checked)}
+                  inputProps={{ 'aria-label': `Автомат ${line.label}` }}
+                />
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography variant="body2" noWrap>
+                    {line.label} — {to ? to.tag ?? to.model : 'свободна'}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: line.tripped ? 'error.main' : 'text.secondary' }}>
+                    {line.tripped ? 'сработал от перегрузки · ' : ''}
+                    {fmt(line.watts)} Вт ({fmt(ampsOf(line.watts))} А)
+                  </Typography>
+                </Box>
+                <NumberField
+                  key={`${device.id}:breaker:${line.port}`}
+                  label="А"
+                  size="small"
+                  value={line.breakerA}
+                  onCommit={(n) => n > 0 && set(`breaker:${line.port}`, n)}
+                  sx={{ width: 64 }}
+                  inputProps={{ 'aria-label': `Номинал автомата ${line.label}, А` }}
+                />
+              </Box>
+            );
+          })}
+          {!source.lines && outlets.map((p) => {
             const plugged = connections.find((c) => c.from.device === device.id && c.from.port === p.id);
             const to = plugged && devices.find((d) => d.id === plugged.to.device);
             const key = `outlet:${p.id}`;
