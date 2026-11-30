@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -43,14 +43,17 @@ const LessonEditorDialog: React.FC<{ open: boolean; lesson?: Lesson; onClose: ()
   const [draft, setDraft] = useState<LessonDraft>(emptyDraft);
   const [errors, setErrors] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (!open) return;
-    setErrors([]);
-    // Открыли другое задание или новое после правки — черновик заново
-    if (lesson && draft.id !== lesson.id) setDraft(draftFromLesson(lesson));
-    if (!lesson && draft.id) setDraft(emptyDraft());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, lesson]);
+  // Открыли диалог (или другое задание) — ошибки сбрасываются; другое задание
+  // или новое после правки — черновик заново
+  const [opened, setOpened] = useState<{ open: boolean; lesson?: Lesson }>({ open: false });
+  if (opened.open !== open || opened.lesson !== lesson) {
+    setOpened({ open, lesson });
+    if (open) {
+      setErrors([]);
+      if (lesson && draft.id !== lesson.id) setDraft(draftFromLesson(lesson));
+      if (!lesson && draft.id) setDraft(emptyDraft());
+    }
+  }
 
   const patch = (p: Partial<LessonDraft>) => setDraft((d) => ({ ...d, ...p }));
 

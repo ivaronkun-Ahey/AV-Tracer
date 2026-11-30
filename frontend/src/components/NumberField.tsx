@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { TextField, TextFieldProps } from '@mui/material';
 
 type NumberFieldProps = Omit<TextFieldProps, 'value' | 'onChange' | 'type'> & {
@@ -13,11 +13,14 @@ type NumberFieldProps = Omit<TextFieldProps, 'value' | 'onChange' | 'type'> & {
  */
 const NumberField: React.FC<NumberFieldProps> = ({ value, onCommit, onBlur, ...rest }) => {
   const [text, setText] = useState(String(value));
+  const [shown, setShown] = useState(value);
 
-  // Значение изменилось извне (отмена, другое устройство) — показываем его
-  useEffect(() => {
-    setText((t) => (t.trim() !== '' && Number(t.replace(',', '.')) === value ? t : String(value)));
-  }, [value]);
+  // Значение изменилось извне (отмена, другое устройство) — показываем его;
+  // набранный текст с тем же числом («1.50») не трогаем
+  if (value !== shown) {
+    setShown(value);
+    if (!(text.trim() !== '' && Number(text.replace(',', '.')) === value)) setText(String(value));
+  }
 
   return (
     <TextField

@@ -393,7 +393,11 @@ export const DeviceRackField: React.FC<{ device: Device }> = ({ device }) => {
   const height = rackUnits(device);
   const rack = racks.find((r) => r.id === device.rack?.rack);
   const [u, setU] = useState(String(device.rack?.u ?? ''));
-  React.useEffect(() => setU(String(device.rack?.u ?? '')), [device.rack?.u]);
+  const [shownU, setShownU] = useState(device.rack?.u);
+  if (device.rack?.u !== shownU) {
+    setShownU(device.rack?.u);
+    setU(String(device.rack?.u ?? ''));
+  }
   if (!height) return null;
 
   const commitU = () => {

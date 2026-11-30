@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Stage, Layer, Rect, Text } from 'react-konva';
 import type Konva from 'konva';
 import { Connection, Device, Room } from '../types/device.types';
@@ -39,7 +39,9 @@ const ExportStage: React.FC<ExportStageProps> = ({ devices, connections, rooms, 
   const byId = useMemo(() => Object.fromEntries(devices.map((d) => [d.id, d])), [devices]);
   const context = useMemo(() => ({ palette: LIGHT_PALETTE, interactive: false, showCableLabels, power }), [showCableLabels, power]);
   const onRenderedRef = useRef(onRendered);
-  onRenderedRef.current = onRendered;
+  useLayoutEffect(() => {
+    onRenderedRef.current = onRendered;
+  });
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {

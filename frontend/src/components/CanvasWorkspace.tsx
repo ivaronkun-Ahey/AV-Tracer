@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useRef, useEffect, useLayoutEffect, useState, useCallback, useMemo } from 'react';
 import { Box, TextField } from '@mui/material';
 import { Stage, Layer, Path } from 'react-konva';
 import type Konva from 'konva';
@@ -119,9 +119,11 @@ const CanvasWorkspace: React.FC = () => {
 
   // «Вписать в экран»: масштаб и панорама так, чтобы была видна вся схема (или помещение)
   const devicesRef = useRef(visibleDevices);
-  devicesRef.current = visibleDevices;
   const connectionsRef = useRef(connections);
-  connectionsRef.current = connections;
+  useLayoutEffect(() => {
+    devicesRef.current = visibleDevices;
+    connectionsRef.current = connections;
+  });
   useEffect(() => {
     if (fitRequest === 0) return;
     const bounds = diagramBounds(devicesRef.current, connectionsRef.current);

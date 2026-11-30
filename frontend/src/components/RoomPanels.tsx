@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Box, Typography, TextField, Button, List, ListItemButton, ListItemText, Stack, Tooltip, ButtonBase } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import AddIcon from '@mui/icons-material/Add';
@@ -169,7 +169,11 @@ export const RoomPanel: React.FC<{ room: Room }> = ({ room }) => {
   const devices = useAppSelector((s) => s.canvas.devices);
   const roomFilter = useAppSelector((s) => s.canvas.roomFilter);
   const [name, setName] = useState(room.name);
-  useEffect(() => setName(room.name), [room.name]);
+  const [shownName, setShownName] = useState(room.name);
+  if (room.name !== shownName) {
+    setShownName(room.name);
+    setName(room.name);
+  }
   const members = devices.filter((d) => d.room === room.id);
   const commit = () => {
     const trimmed = name.trim();

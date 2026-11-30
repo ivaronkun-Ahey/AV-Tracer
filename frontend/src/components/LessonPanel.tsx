@@ -29,7 +29,12 @@ const LessonPanel: React.FC<{ onOpenList: () => void }> = ({ onOpenList }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [devices, connections]);
 
-  useEffect(() => setTheoryOpen(false), [lessonState.activeId]);
+  // Другое задание — теория снова свёрнута
+  const [shownLesson, setShownLesson] = useState(lessonState.activeId);
+  if (lessonState.activeId !== shownLesson) {
+    setShownLesson(lessonState.activeId);
+    setTheoryOpen(false);
+  }
 
   if (!lesson) return null;
   // Следующее — в том же списке: встроенные задания или свои

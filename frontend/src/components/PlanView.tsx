@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Box,
   Typography,
@@ -56,7 +56,11 @@ function wedge(rotation: number, angle: number, radius: number): string {
 /** Размер помещения: ширина и длина, м — применяются по Enter или при уходе из поля. */
 const SizeField: React.FC<{ label: string; value: number | undefined; onCommit: (v: number) => void }> = ({ label, value, onCommit }) => {
   const [text, setText] = useState(value === undefined ? '' : String(value));
-  useEffect(() => setText(value === undefined ? '' : String(value)), [value]);
+  const [shown, setShown] = useState(value);
+  if (value !== shown) {
+    setShown(value);
+    setText(value === undefined ? '' : String(value));
+  }
   const commit = () => {
     const v = Number(text.replace(',', '.'));
     if (Number.isFinite(v) && v > 0 && v !== value) onCommit(v);
@@ -175,12 +179,10 @@ const PlanView: React.FC = () => {
   const rooms = useAppSelector((s) => s.canvas.rooms);
   const roomFilter = useAppSelector((s) => s.canvas.roomFilter);
   const selectedId = useAppSelector((s) => s.canvas.selectedDeviceId);
-  const [roomId, setRoomId] = useState<string | null>(roomFilter ?? rooms[0]?.id ?? null);
+  const [chosenRoomId, setRoomId] = useState<string | null>(roomFilter ?? rooms[0]?.id ?? null);
   const svgRef = useRef<SVGSVGElement>(null);
-
-  useEffect(() => {
-    if (!roomId || !rooms.some((r) => r.id === roomId)) setRoomId(roomFilter ?? rooms[0]?.id ?? null);
-  }, [rooms, roomId, roomFilter]);
+  // Выбранное помещение удалили — показываем помещение фильтра или первое
+  const roomId = chosenRoomId && rooms.some((r) => r.id === chosenRoomId) ? chosenRoomId : (roomFilter ?? rooms[0]?.id ?? null);
 
   const room: Room | undefined = rooms.find((r) => r.id === roomId);
   const size = room?.size;

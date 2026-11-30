@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Typography,
@@ -340,7 +340,11 @@ const TagField: React.FC<{ value: string; isTaken: (tag: string) => boolean; onC
   onCommit,
 }) => {
   const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
+  const [shown, setShown] = useState(value);
+  if (value !== shown) {
+    setShown(value);
+    setText(value);
+  }
   const normalized = text.trim().toUpperCase();
   const error = !normalized ? 'Обозначение не может быть пустым' : isTaken(normalized) ? 'Такое обозначение уже есть' : '';
   const commit = () => {

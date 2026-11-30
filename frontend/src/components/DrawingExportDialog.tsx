@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -87,14 +87,15 @@ const DrawingExportDialog: React.FC<{ open: boolean; onClose: () => void }> = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  // Форма заполняется при каждом открытии из данных проекта
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
       setForm({ stage: 'Р', ...meta });
       setError('');
     }
-    // Форма заполняется при каждом открытии из данных проекта
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }
 
   const toggle = (kind: DrawingKind) => setKinds((ks) => (ks.includes(kind) ? ks.filter((k) => k !== kind) : [...ks, kind]));
 
