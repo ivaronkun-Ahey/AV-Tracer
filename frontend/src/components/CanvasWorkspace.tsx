@@ -40,6 +40,8 @@ import {
   GRID,
 } from './deviceGeometry';
 import { CanvasRenderContext, DARK_PALETTE } from './canvasTheme';
+import { analyzePower, isPowerConnection } from '../sim/power';
+import type { Connection } from '../types/device.types';
 
 const FIT_PADDING = 60;
 
@@ -85,10 +87,17 @@ const CanvasWorkspace: React.FC = () => {
   );
   const visibleIds = useMemo(() => new Set(visibleDevices.map((d) => d.id)), [visibleDevices]);
   const filterRoom = rooms.find((r) => r.id === roomFilter);
+  const showPowerCables = useAppSelector((s) => s.canvas.showPowerCables);
+  // Питание считается сразу, без запуска симуляции: полоса питания на устройстве показывает его всегда
+  const power = useMemo(() => analyzePower(devices, connections), [devices, connections]);
   const renderContext = useMemo(
-    () => ({ palette: DARK_PALETTE, interactive: true, showCableLabels }),
-    [showCableLabels]
+    () => ({ palette: DARK_PALETTE, interactive: true, showCableLabels, power }),
+    [showCableLabels, power]
   );
+  const powerCable = useMemo(() => {
+    const byId = Object.fromEntries(devices.map((d) => [d.id, d]));
+    return (c: Connection) => isPowerConnection(byId, c);
+  }, [devices]);
 
   const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
@@ -302,6 +311,7 @@ const CanvasWorkspace: React.FC = () => {
               ))}
 
             {connections.map((c) => {
+              if (!showPowerCables && powerCable(c)) return null;
               const fromVisible = visibleIds.has(c.from.device);
               const toVisible = visibleIds.has(c.to.device);
               if (fromVisible && toVisible) return <ConnectionLine key={c.id} connection={c} devices={devices} />;

@@ -1,6 +1,7 @@
 import { Device, Connection, SimulationResult, SignalFlow, SimIssue, SimFix } from '../types/device.types';
 import { cableMaxLength } from '../data/cables';
 import { buildEdges, reachable, routingMode, signalsCompatible, tracePaths, TracedPath, Domain, MAX_PATHS_PER_SOURCE } from './signalPaths';
+import { analyzePower, isPowerConnection, powerNote } from './power';
 
 /**
  * Движок симуляции AV-системы — единственный в проекте, считает в браузере.
@@ -53,6 +54,7 @@ const SIG_RU: Record<string, string> = {
   network: 'сеть',
   control: 'управление',
   usb: 'USB',
+  mains: 'питание ~230 В',
 };
 
 const SINK_RU: Record<string, string> = {
@@ -282,8 +284,21 @@ export function runSimulation(devices: Device[], connections: Connection[]): Sim
   // Словарь без прототипа: идентификаторы из файла («constructor», «__proto__») — обычные ключи
   const byId: Record<string, Device> = Object.create(null);
   for (const d of devices) byId[d.id] = d;
-  const edges = buildEdges(byId, connections);
-  const incoming = (id: string) => connections.filter((c) => c.to.device === id);
+  // Кабели питания сигнал не несут: проверки тракта идут по сигнальным кабелям
+  const signal = connections.filter((c) => !isPowerConnection(byId, c));
+  const edges = buildEdges(byId, signal);
+  const incoming = (id: string) => signal.filter((c) => c.to.device === id);
+
+  // Питание: выключенное или обесточенное устройство сигнал не пропускает
+  const power = analyzePower(devices, connections);
+  const gate = (id: string) => (byId[id] ? powerNote(byId[id], power.devices[id]) : null);
+  /** Пояснение для подсказки «нет сигнала»: кто без питания и почему. */
+  const powerHint = (id: string) => {
+    const p = power.devices[id];
+    const note = gate(id);
+    if (!note || !p) return null;
+    return { note: p.switchedOn && p.reason ? `${note}: ${p.reason}` : note, ...(p.fix ? { fix: p.fix } : {}) };
+  };
   const isAudioSource = (d: Device) =>
     AUDIO_SOURCES.includes(d.type) || (d.type === 'di_box' && incoming(d.id).length === 0);
 
@@ -335,6 +350,11 @@ export function runSimulation(devices: Device[], connections: Connection[]): Sim
   const blocked = new Map<string, { note: string; fix?: SimFix }>();
   const noteBlocked = (traced: TracedPath) => {
     if (!traced.blockedAt || !traced.note || blocked.has(traced.blockedAt)) return;
+    const off = powerHint(traced.blockedAt);
+    if (off) {
+      blocked.set(traced.blockedAt, off);
+      return;
+    }
     const router = byId[traced.blockedAt];
     const entry = traced.entries[traced.entries.length - 1];
     const index = router.ports.filter((p) => p.direction === 'input').findIndex((p) => p.id === entry) + 1;
@@ -353,7 +373,7 @@ export function runSimulation(devices: Device[], connections: Connection[]): Sim
   // Источники, у которых перебор ветвей остановлен на пределе
   const truncated: Record<Domain, string[]> = { audio: [], video: [] };
   const trace = (id: string, domain: Domain) => {
-    const r = tracePaths(id, domain, byId, edges);
+    const r = tracePaths(id, domain, byId, edges, gate);
     if (r.truncated) truncated[domain].push(id);
     return r.paths;
   };
@@ -368,6 +388,8 @@ export function runSimulation(devices: Device[], connections: Connection[]): Sim
       const r = analyzeAudioPath(traced, byId);
       r.issues.forEach(addFlowWarning);
       const unpowered = phantomMissing.has(d.id);
+      // Источник или устройство на пути без питания — сигнала нет
+      const off = gate(d.id) ?? (traced.blockedAt && gate(traced.blockedAt));
       audioFlows.push({
         type: 'audio',
         source: d.id,
@@ -375,8 +397,14 @@ export function runSimulation(devices: Device[], connections: Connection[]): Sim
         entry_ports: traced.entries,
         final_level_db: r.level,
         level_at: r.at,
-        status: unpowered ? 'error' : r.issues.length ? 'warning' : 'ok',
-        ...(unpowered ? { note: 'нет фантомного питания — микрофон не работает' } : traced.note ? { note: traced.note } : {}),
+        status: unpowered || off ? 'error' : r.issues.length ? 'warning' : 'ok',
+        ...(unpowered
+          ? { note: 'нет фантомного питания — микрофон не работает' }
+          : off
+            ? { note: off }
+            : traced.note
+              ? { note: traced.note }
+              : {}),
       });
     }
   }
@@ -389,14 +417,15 @@ export function runSimulation(devices: Device[], connections: Connection[]): Sim
       const r = analyzeVideoPath(traced.devices, byId);
       r.issues.forEach(addFlowWarning);
       noteBlocked(traced);
+      const off = gate(d.id) ?? (traced.blockedAt && gate(traced.blockedAt));
       videoFlows.push({
         type: 'video',
         source: d.id,
         path: traced.devices,
         entry_ports: traced.entries,
         resolution: r.resolution,
-        status: r.issues.length ? 'warning' : 'ok',
-        ...(traced.note ? { note: traced.note } : {}),
+        status: off ? 'error' : r.issues.length ? 'warning' : 'ok',
+        ...(off ? { note: off } : traced.note ? { note: traced.note } : {}),
       });
     }
   }
@@ -408,7 +437,7 @@ export function runSimulation(devices: Device[], connections: Connection[]): Sim
   const unexamined: Record<Domain, Set<string>> = { audio: new Set(), video: new Set() };
   for (const domain of ['audio', 'video'] as const) {
     for (const id of truncated[domain]) {
-      reachable(id, domain, byId, edges).forEach((x) => !reached[domain].has(x) && unexamined[domain].add(x));
+      reachable(id, domain, byId, edges, gate).forEach((x) => !reached[domain].has(x) && unexamined[domain].add(x));
       warnings.push({
         type: 'analysis_incomplete',
         device: id,
@@ -434,14 +463,14 @@ export function runSimulation(devices: Device[], connections: Connection[]): Sim
     }
   }
 
-  // В один вход (или Ethernet-порт) подключено несколько кабелей
+  // В один вход (или Ethernet-порт, или розетку) подключено несколько кабелей
   for (const d of devices) {
     for (const port of d.ports) {
-      if (port.direction === 'output') continue;
+      if (port.direction === 'output' && port.signal_type !== 'mains') continue;
       const using = connections.filter(
         (c) =>
           (c.to.device === d.id && c.to.port === port.id) ||
-          (port.direction === 'bidirectional' && c.from.device === d.id && c.from.port === port.id)
+          ((port.direction !== 'input') && c.from.device === d.id && c.from.port === port.id)
       );
       if (using.length > 1) {
         errors.push({
@@ -487,26 +516,9 @@ export function runSimulation(devices: Device[], connections: Connection[]): Sim
     }
   }
 
-  // Питание PoE подаёт только коммутатор с PoE: устройство, подключённое к коммутатору
-  // без PoE или напрямую к процессору, не работает
-  for (const d of devices) {
-    const needsPoe = d.specs?.requires_poe || d.properties?.requires_poe;
-    if (!needsPoe) continue;
-    const peers = connections
-      .filter((c) => c.to.device === d.id || c.from.device === d.id)
-      .map((c) => byId[c.to.device === d.id ? c.from.device : c.to.device])
-      .filter((other): other is Device => !!other);
-    if (peers.length === 0 || peers.some((o) => o.type === 'network_switch' && o.properties?.poe !== false)) continue;
-    const plain = peers.find((o) => o.type === 'network_switch');
-    warnings.push({
-      type: 'no_poe',
-      device: d.id,
-      message: plain
-        ? `«${d.model}» требует питания PoE, но коммутатор «${plain.model}» его не подаёт`
-        : `«${d.model}» требует питания PoE, а подключённые к нему устройства его не подают — подключите к коммутатору с PoE`,
-      severity: 'medium',
-    });
-  }
+  // Питание: выключенные и обесточенные устройства, PoE (класс, бюджет), блоки розеток, ИБП
+  errors.push(...power.errors);
+  warnings.push(...power.warnings);
 
   // Кодек ВКС: дальней стороне нужны сеть, камера и микрофоны, а изображение и звук
   // собеседников выводятся на дисплей и колонки
@@ -514,7 +526,7 @@ export function runSimulation(devices: Device[], connections: Connection[]): Sim
   for (const codec of devices) {
     if (codec.type !== 'vc_codec') continue;
     const lan = new Set(codec.ports.filter((p) => p.signal_type === 'network').map((p) => p.id));
-    const online = connections.some(
+    const online = signal.some(
       (c) => (c.from.device === codec.id && lan.has(c.from.port)) || (c.to.device === codec.id && lan.has(c.to.port))
     );
     const into = (type: 'audio' | 'video', sources: string[]) =>
@@ -788,7 +800,7 @@ export function runSimulation(devices: Device[], connections: Connection[]): Sim
     const queue = [id];
     while (queue.length) {
       const cur = queue.shift()!;
-      for (const c of connections) {
+      for (const c of signal) {
         // Вверх по течению: по кабелю против направления; связь двух
         // двунаправленных портов (коммутатор ↔ коммутатор) — в обе стороны
         const bothWays =

@@ -43,6 +43,8 @@ interface CanvasState {
   // Настройки вида
   snapToGrid: boolean;
   showCableLabels: boolean;
+  /** Показывать кабели питания на холсте (сами входы питания видны всегда). */
+  showPowerCables: boolean;
   /** Счётчик запросов «вписать схему в экран» (холст реагирует на изменение). */
   fitRequest: number;
   // История для undo/redo
@@ -75,6 +77,7 @@ export const initialCanvasState: CanvasState = {
   viewport: { width: 800, height: 600 },
   snapToGrid: true,
   showCableLabels: true,
+  showPowerCables: true,
   fitRequest: 0,
   past: [],
   future: [],
@@ -139,7 +142,8 @@ function addCable(state: CanvasState, from: PortRef, to: PortRef, cableType: Cab
     from: { ...from },
     to: { ...to },
     cable_type: cableType,
-    cable_length: 10,
+    // Шнур питания обычно короткий (розетка рядом), сигнальный кабель — по умолчанию 10 м
+    cable_length: cableType === 'power' ? 2 : 10,
   };
   newConnection.label = nextCableLabel(state.connections, connectionPrefix(state.devices, newConnection));
   state.connections.push(newConnection);
@@ -610,6 +614,10 @@ const canvasSlice = createSlice({
       state.showCableLabels = !state.showCableLabels;
     },
 
+    togglePowerCables: (state) => {
+      state.showPowerCables = !state.showPowerCables;
+    },
+
     setSimulation: (state, action: PayloadAction<SimulationResult>) => {
       state.simulation = action.payload;
       state.showSimulation = true;
@@ -682,6 +690,7 @@ export const {
   requestFit,
   toggleSnapToGrid,
   toggleCableLabels,
+  togglePowerCables,
   setSimulation,
   setShowSimulation,
   showToast,

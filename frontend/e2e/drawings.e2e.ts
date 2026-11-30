@@ -35,8 +35,8 @@ test('чертежи по ГОСТ СПДС: штамп сохраняется �
   ]);
   expect(download.suggestedFilename()).toMatch(/^2026-07-SS-chertezhi-\d{4}-\d{2}-\d{2}\.pdf$/);
   const pdf = await PDFDocument.load(readFileSync((await download.path())!));
-  // Структурная, соединений, кабельный журнал, спецификация
-  expect(pdf.getPageCount()).toBe(4);
+  // Структурная, соединений, кабельный журнал, таблица электрических нагрузок, спецификация
+  expect(pdf.getPageCount()).toBe(5);
   expect(pdf.getTitle()).toContain('2026-07-СС');
   await expect(page.getByText(/PDF сформирован/)).toBeVisible();
 
@@ -75,11 +75,11 @@ test('чертежи в DXF, SVG и VSDX: те же листы, файлы дл�
   expect(text.startsWith('0\r\nSECTION\r\n2\r\nHEADER')).toBe(true);
   expect(text).toContain('AC1009');
   expect(text).toContain('Схема структурная');
-  await expect(page.getByText(/DXF сформирован, листов: 5/)).toBeVisible();
+  await expect(page.getByText(/DXF сформирован, листов: 6/)).toBeVisible();
 
   dialog = await open();
   await dialog.getByLabel('Файл').selectOption('svg');
-  for (const title of ['Схема функциональная', 'Схема соединений', 'Кабельный журнал', 'Спецификация оборудования (ГОСТ 21.110)']) {
+  for (const title of ['Схема функциональная', 'Схема соединений', 'Кабельный журнал', 'Таблица электрических нагрузок', 'Спецификация оборудования (ГОСТ 21.110)']) {
     await dialog.getByLabel(title).uncheck();
   }
   const [svg] = await Promise.all([

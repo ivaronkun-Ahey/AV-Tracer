@@ -1,5 +1,5 @@
 import { Device, ProjectDoc, PropMap } from '../types/device.types';
-import { getAllEquipment } from '../data/equipment';
+import { getAllEquipment, powerProperties } from '../data/equipment';
 import { DEVICE_TYPE_LABELS } from '../data/labels';
 import { runSimulation } from '../sim/engine';
 import { translit } from '../drawing/translit';
@@ -63,8 +63,9 @@ export function docToSpec(doc: ProjectDoc): DocSpec {
     used.add(id);
     ids.set(d.id, id);
     const props: PropMap = {};
+    const defaults: PropMap = { ...tpl.default_properties, ...powerProperties(tpl.power) };
     for (const [key, value] of Object.entries(d.properties)) {
-      if (!same(value, tpl.default_properties[key])) props[key] = value;
+      if (!same(value, defaults[key])) props[key] = value;
     }
     return {
       id,

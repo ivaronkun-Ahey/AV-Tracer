@@ -4,15 +4,16 @@ import { signalsCompatible } from '../sim/signalPaths';
 /**
  * Занят ли порт кабелем. В один разъём физически входит один кабель:
  * вход и двунаправленный порт (Ethernet) принимают только одно соединение.
- * С выхода можно вести несколько кабелей (параллельное подключение АС,
- * Y-разветвитель), поэтому выход занятым не считается.
+ * С сигнального выхода можно вести несколько кабелей (параллельное подключение
+ * АС, Y-разветвитель), поэтому он занятым не считается; розетка — считается.
  */
 export function isPortBusy(connections: Connection[], deviceId: string, port: Port): boolean {
-  if (port.direction === 'output') return false;
+  // В розетку (и проходной выход питания) включается одна вилка
+  if (port.direction === 'output' && port.signal_type !== 'mains') return false;
   return connections.some(
     (c) =>
       (c.to.device === deviceId && c.to.port === port.id) ||
-      (port.direction === 'bidirectional' && c.from.device === deviceId && c.from.port === port.id)
+      (port.direction !== 'input' && c.from.device === deviceId && c.from.port === port.id)
   );
 }
 

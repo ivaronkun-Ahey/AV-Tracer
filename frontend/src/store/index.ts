@@ -82,6 +82,8 @@ function loadPrefs() {
       snapToGrid: typeof raw.snapToGrid === 'boolean' ? raw.snapToGrid : initialCanvasState.snapToGrid,
       showCableLabels:
         typeof raw.showCableLabels === 'boolean' ? raw.showCableLabels : initialCanvasState.showCableLabels,
+      showPowerCables:
+        typeof raw.showPowerCables === 'boolean' ? raw.showPowerCables : initialCanvasState.showPowerCables,
     };
   } catch {
     return {};
@@ -139,14 +141,15 @@ let lastSaved: {
   meta: unknown;
   snapToGrid: boolean;
   showCableLabels: boolean;
+  showPowerCables: boolean;
 } | null = null;
 
 function saveNow() {
-  const { devices, connections, rooms, racks, meta, snapToGrid, showCableLabels } = store.getState().canvas;
-  lastSaved = { devices, connections, rooms, racks, meta, snapToGrid, showCableLabels };
+  const { devices, connections, rooms, racks, meta, snapToGrid, showCableLabels, showPowerCables } = store.getState().canvas;
+  lastSaved = { devices, connections, rooms, racks, meta, snapToGrid, showCableLabels, showPowerCables };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeProject({ devices, connections, rooms, racks, meta })));
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ snapToGrid, showCableLabels }));
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ snapToGrid, showCableLabels, showPowerCables }));
     setSaveStatus({ state: 'saved', at: Date.now() });
   } catch {
     // Нет места или хранилище запрещено — показываем это в строке состояния
@@ -161,7 +164,7 @@ if (persisted) saveNow();
 // изменилась сама схема или настройки вида, а не выделение, зум и т. п.
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 store.subscribe(() => {
-  const { devices, connections, rooms, racks, meta, snapToGrid, showCableLabels } = store.getState().canvas;
+  const { devices, connections, rooms, racks, meta, snapToGrid, showCableLabels, showPowerCables } = store.getState().canvas;
   const changed =
     !lastSaved ||
     lastSaved.devices !== devices ||
@@ -170,7 +173,8 @@ store.subscribe(() => {
     lastSaved.racks !== racks ||
     lastSaved.meta !== meta ||
     lastSaved.snapToGrid !== snapToGrid ||
-    lastSaved.showCableLabels !== showCableLabels;
+    lastSaved.showCableLabels !== showCableLabels ||
+    lastSaved.showPowerCables !== showPowerCables;
   if (!changed || saveTimer) return;
   setSaveStatus({ state: 'pending' });
   saveTimer = setTimeout(() => {

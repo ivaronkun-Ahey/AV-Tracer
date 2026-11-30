@@ -4,6 +4,7 @@ import { EQUIPMENT_LIBRARY, getAllEquipment } from './equipment';
 import { DEVICE_TYPE_LABELS, SUBCATEGORY_LABELS } from './labels';
 import { deviceIconPath } from '../components/deviceIcons';
 import catalogJson from './catalog.json';
+import { POE_PD_W } from '../sim/power';
 
 describe('короткая запись портов', () => {
   it('тип, направление и сигнал определяются по префиксу', () => {
@@ -48,5 +49,41 @@ describe('каталог оборудования', () => {
     const badPort = JSON.parse(JSON.stringify(catalogJson));
     badPort.categories[0].subcategories[0].items[0].ports = ['mystery_out'];
     expect(() => parseCatalog(badPort)).toThrow('mystery_out');
+  });
+});
+
+describe('питание в каталоге', () => {
+  const all = getAllEquipment();
+
+  it('вход питания есть ровно у устройств с питанием от сети или блока питания', () => {
+    for (const t of all) {
+      const mains = !!t.power && [t.power.supply, t.power.alt].some((s) => s === 'mains' || s === 'adapter');
+      expect(t.ports.some((p) => p.id === 'pwr_in'), t._id).toBe(mains);
+    }
+  });
+
+  it('PoE-устройство укладывается в мощность своего класса', () => {
+    for (const t of all) {
+      if (!t.power?.poe_class) continue;
+      expect(t.power.watts_max ?? t.power.watts, t._id).toBeLessThanOrEqual(POE_PD_W[t.power.poe_class]);
+    }
+  });
+
+  it('пассивным устройствам питание не нужно, активным — нужно', () => {
+    const passive = all.filter((t) => t.default_properties.active === false || t.type === 'microphone');
+    for (const t of passive) {
+      if (t.specs?.requires_phantom) expect(t.power?.supply, t._id).toBe('phantom');
+      else expect(t.power, t._id).toBeUndefined();
+    }
+    for (const t of all.filter((x) => x.default_properties.active === true && ['speaker', 'subwoofer'].includes(x.type))) {
+      expect(t.power?.supply, t._id).toBe('mains');
+    }
+  });
+
+  it('коммутатор с PoE: бюджет и стандарт портов заданы', () => {
+    for (const t of all.filter((x) => x.type === 'network_switch' && x.default_properties.poe === true)) {
+      expect(typeof t.default_properties.poe_budget_w, t._id).toBe('number');
+      expect(t.specs?.poe_standard, t._id).toBeTruthy();
+    }
   });
 });

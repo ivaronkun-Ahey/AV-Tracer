@@ -67,17 +67,19 @@ export const EXAMPLE_PROJECTS: ExampleProject[] = [
   {
     id: 'av-over-ip',
     name: 'Видео по сети (AV-over-IP)',
-    description: 'Камера → кодер → декодер → дисплей',
+    description: 'Камера → кодер → коммутатор PoE+ → декодер → дисплей; кодер и декодер питаются по PoE',
     build: () => {
       const cam = instantiate('panasonic-aw-ue150', 'ip_cam', 40, 80);
       const enc = instantiate('crestron-nvx-enc', 'ip_enc', 340, 80);
-      const dec = instantiate('crestron-nvx-dec', 'ip_dec', 640, 80);
-      const display = instantiate('samsung-qm85r', 'ip_disp', 940, 80);
+      const sw = instantiate('netgear-gs728tp', 'ip_sw', 640, 80);
+      const dec = instantiate('crestron-nvx-dec', 'ip_dec', 940, 80);
+      const display = instantiate('samsung-qm85r', 'ip_disp', 1240, 80);
       return {
-        devices: [cam, enc, dec, display],
+        devices: [cam, enc, sw, dec, display],
         connections: [
           connect(['ip_cam', 'hdmi_out'], ['ip_enc', 'hdmi_in'], 'hdmi'),
-          connect(['ip_enc', 'network_out'], ['ip_dec', 'network_in'], 'cat6'),
+          connect(['ip_enc', 'network_out'], ['ip_sw', 'eth_1'], 'cat6'),
+          connect(['ip_sw', 'eth_2'], ['ip_dec', 'network_in'], 'cat6'),
           connect(['ip_dec', 'hdmi_out'], ['ip_disp', 'hdmi_in_1'], 'hdmi'),
         ],
       };
@@ -213,6 +215,48 @@ export const EXAMPLE_PROJECTS: ExampleProject[] = [
           connect(['v_vc', 'hdmi_out_2'], ['v_tv2', 'hdmi_in_1'], 'hdmi'),
           connect(['v_vc', 'xlr_out'], ['v_spk', 'xlr_in'], 'xlr'),
           uplink,
+        ],
+      };
+    },
+  },
+  {
+    id: 'power',
+    name: 'Электропитание аппаратной (ИБП, блок розеток, PoE)',
+    description:
+      'Звук переговорной по Dante: массив и панель — по PoE+ от коммутатора; коммутатор и контроллер — через ИБП и блок розеток; процессор и усилитель — от секвенсора (усилитель включается последним)',
+    build: () => {
+      const mic = instantiate('shure-mxa910', 'w_mic', 40, 80);
+      const panel = instantiate('crestron-tsw770', 'w_tp', 40, 240);
+      const ctrl = instantiate('crestron-cp3', 'w_cp', 40, 400);
+      const sw = instantiate('netgear-gs728tp', 'w_sw', 340, 80);
+      const dsp = instantiate('qsc-core-110f', 'w_dsp', 640, 80);
+      const amp = instantiate('crown-xls2502', 'w_amp', 940, 80);
+      const spk1 = instantiate('ev-evf1122', 'w_spk1', 1240, 80);
+      const spk2 = instantiate('ev-evf1122', 'w_spk2', 1240, 240);
+      const ups = instantiate('generic-ups-1500', 'w_ups', 40, 700);
+      const pdu = instantiate('generic-pdu-8', 'w_pdu', 340, 700);
+      const seq = instantiate('generic-sequencer-8', 'w_seq', 640, 700);
+      const power = (from: [string, string], to: string) => {
+        const c = connect(from, [to, 'pwr_in'], 'power');
+        c.cable_length = 2;
+        return c;
+      };
+      return {
+        devices: [mic, panel, ctrl, sw, dsp, amp, spk1, spk2, ups, pdu, seq],
+        connections: [
+          connect(['w_mic', 'dante_out'], ['w_sw', 'eth_1'], 'cat6'),
+          connect(['w_tp', 'eth'], ['w_sw', 'eth_2'], 'cat6'),
+          connect(['w_cp', 'eth'], ['w_sw', 'eth_3'], 'cat6'),
+          connect(['w_sw', 'eth_4'], ['w_dsp', 'dante_in'], 'cat6'),
+          connect(['w_dsp', 'xlr_out_1'], ['w_amp', 'xlr_in_l'], 'xlr'),
+          connect(['w_dsp', 'xlr_out_2'], ['w_amp', 'xlr_in_r'], 'xlr'),
+          connect(['w_amp', 'speakon_out_l'], ['w_spk1', 'speakon_in'], 'speakon'),
+          connect(['w_amp', 'speakon_out_r'], ['w_spk2', 'speakon_in'], 'speakon'),
+          power(['w_ups', 'pwr_out_1'], 'w_pdu'),
+          power(['w_pdu', 'pwr_out_1'], 'w_sw'),
+          power(['w_pdu', 'pwr_out_2'], 'w_cp'),
+          power(['w_seq', 'pwr_out_1'], 'w_dsp'),
+          power(['w_seq', 'pwr_out_8'], 'w_amp'),
         ],
       };
     },

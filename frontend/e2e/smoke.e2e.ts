@@ -76,14 +76,14 @@ test('сохранение в файл и открытие обратно', asyn
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Сохранить' }).click()]);
   const path = await download.path();
   const saved = JSON.parse(readFileSync(path, 'utf8'));
-  expect(saved.schemaVersion).toBe(5);
-  expect(saved.devices).toHaveLength(4);
+  expect(saved.schemaVersion).toBe(6);
+  expect(saved.devices).toHaveLength(5);
 
   await page.getByRole('button', { name: 'Очистить' }).click();
   await expect(page.getByText('Холст пуст')).toBeVisible();
   await page.setInputFiles('input[type=file]', path);
   await expect(page.getByText('Проект загружен')).toBeVisible();
-  await expect(page.getByText('Устройств: 4')).toBeVisible();
+  await expect(page.getByText('Устройств: 5')).toBeVisible();
 });
 
 test('экспорт: спецификация CSV и документация для печати', async ({ page }) => {

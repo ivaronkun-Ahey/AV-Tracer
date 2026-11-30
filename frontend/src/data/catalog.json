@@ -1,5 +1,5 @@
 {
-  "$comment": "Библиотека оборудования AV-Tracer. Порты задаются идентификаторами: тип разъёма, направление и сигнал определяются по префиксу (xlr_in, hdmi_out, dante_out, eth…), запись \"xlr_in*16\" — 16 портов xlr_in_1…xlr_in_16, \"hdmi_in*2@5\" — hdmi_in_5 и hdmi_in_6. Категория устройства по умолчанию — категория раздела. Файл проверяется схемой (src/data/catalogSchema.ts) при загрузке и в тестах. Поле routing — как сигнал проходит через устройство (all, channel, select, matrix); source — откуда и когда сверены данные с производителем (у карточек без source данные не сверены); specs.rack_units — высота в юнитах 19″ стойки (ориентировочно, как и остальные несверенные данные).",
+  "$comment": "Библиотека оборудования AV-Tracer. Порты задаются идентификаторами: тип разъёма, направление и сигнал определяются по префиксу (xlr_in, hdmi_out, dante_out, eth…), запись \"xlr_in*16\" — 16 портов xlr_in_1…xlr_in_16, \"hdmi_in*2@5\" — hdmi_in_5 и hdmi_in_6. Категория устройства по умолчанию — категория раздела. Файл проверяется схемой (src/data/catalogSchema.ts) при загрузке и в тестах. Поле routing — как сигнал проходит через устройство (all, channel, select, matrix); source — откуда и когда сверены данные с производителем (у карточек без source данные не сверены); specs.rack_units — высота в юнитах 19″ стойки (ориентировочно, как и остальные несверенные данные). power — питание: supply (mains — сеть ~230 В, adapter — внешний блок питания, poe, phantom — +48 В от микшера, usb, poh — по HDBaseT от передатчика, battery), watts — типичное потребление, Вт (у усилителей и активных АС — при 1/8 мощности), watts_max — наибольшее, alt — второй способ питания (выбирается в свойствах), poe_class — af/at/bt3/bt4; вход питания pwr_in добавляется автоматически. Нет поля power — питание не нужно. Потребление ориентировочное у всех карточек.",
   "categories": [
     {
       "category": "audio",
@@ -40,6 +40,10 @@
                 "pattern": "cardioid",
                 "requires_phantom": true
               },
+              "power": {
+                "supply": "phantom",
+                "watts": 0
+              },
               "source": {
                 "url": "https://www.shure.com/en-US/docs/guide/BETA87A",
                 "verified": "2026-10-26",
@@ -62,6 +66,10 @@
                 "type": "condenser",
                 "patterns": ["omni", "cardioid", "figure-8"],
                 "requires_phantom": true
+              },
+              "power": {
+                "supply": "phantom",
+                "watts": 0
               }
             },
             {
@@ -108,6 +116,10 @@
                 "type": "condenser",
                 "pattern": "cardioid",
                 "requires_phantom": true
+              },
+              "power": {
+                "supply": "phantom",
+                "watts": 0
               }
             }
           ]
@@ -121,12 +133,17 @@
               "manufacturer": "Allen & Heath",
               "model": "SQ-5",
               "full_name": "Allen & Heath SQ-5 Digital Mixer",
-              "ports": ["xlr_in*16", "xlr_out_l", "xlr_out_r", "xlr_out*10"],
+              "ports": ["xlr_in*16", "xlr_out_l", "xlr_out_r", "xlr_out*10", "usb_out", "eth"],
               "default_properties": {
                 "channels": 16,
                 "input_gain": 45,
                 "master_gain": 0,
                 "phantom_power": true
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 90,
+                "watts_max": 120
               }
             },
             {
@@ -135,13 +152,18 @@
               "manufacturer": "Yamaha",
               "model": "MG12XU",
               "full_name": "Yamaha MG12XU Analog Mixer",
-              "ports": ["xlr_in*6", "trs_in*6@7", "xlr_out_l", "xlr_out_r"],
+              "ports": ["xlr_in*6", "trs_in*6@7", "xlr_out_l", "xlr_out_r", "usb_out"],
               "default_properties": {
                 "channels": 12,
                 "input_gain": 45,
                 "master_gain": 0,
                 "effects": true,
                 "phantom_power": true
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 22,
+                "watts_max": 30
               }
             },
             {
@@ -150,12 +172,17 @@
               "manufacturer": "Behringer",
               "model": "X32",
               "full_name": "Behringer X32 Digital Mixer",
-              "ports": ["xlr_in*32", "xlr_out_l", "xlr_out_r", "xlr_out*14"],
+              "ports": ["xlr_in*32", "xlr_out_l", "xlr_out_r", "xlr_out*14", "usb_out", "eth"],
               "default_properties": {
                 "channels": 32,
                 "input_gain": 45,
                 "master_gain": 0,
                 "phantom_power": true
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 100,
+                "watts_max": 120
               }
             },
             {
@@ -163,14 +190,19 @@
               "type": "mixer",
               "manufacturer": "Midas",
               "model": "M32",
-              "full_name": "Midas M32 Digital Console",
-              "ports": ["xlr_in*32", "xlr_out_l", "xlr_out_r", "xlr_out*14", "dante_out"],
+              "full_name": "Midas M32 Digital Console (с картой Dante DN32-DANTE)",
+              "ports": ["xlr_in*32", "xlr_out_l", "xlr_out_r", "xlr_out*14", "dante_out", "usb_out", "eth"],
               "default_properties": {
                 "channels": 32,
                 "input_gain": 45,
                 "master_gain": 0,
                 "phantom_power": true,
                 "dante": true
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 100,
+                "watts_max": 120
               }
             }
           ]
@@ -194,7 +226,12 @@
               "specs": {
                 "rack_units": 2
               },
-              "routing": "channel"
+              "routing": "channel",
+              "power": {
+                "supply": "mains",
+                "watts": 300,
+                "watts_max": 1200
+              }
             },
             {
               "_id": "qsc-gx5",
@@ -211,7 +248,12 @@
               "specs": {
                 "rack_units": 2
               },
-              "routing": "channel"
+              "routing": "channel",
+              "power": {
+                "supply": "mains",
+                "watts": 300,
+                "watts_max": 1100
+              }
             },
             {
               "_id": "labgruppen-fp10000q",
@@ -229,7 +271,12 @@
               "specs": {
                 "rack_units": 2
               },
-              "routing": "channel"
+              "routing": "channel",
+              "power": {
+                "supply": "mains",
+                "watts": 1500,
+                "watts_max": 4500
+              }
             }
           ]
         },
@@ -247,6 +294,11 @@
                 "power_watts": 1500,
                 "impedance_ohms": 8,
                 "active": true
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 150,
+                "watts_max": 450
               }
             },
             {
@@ -255,11 +307,16 @@
               "manufacturer": "Electro-Voice",
               "model": "ZLX-12P",
               "full_name": "EV ZLX-12P Powered Speaker",
-              "ports": ["xlr_in"],
+              "ports": ["xlr_in", "xlr_thru"],
               "default_properties": {
                 "power_watts": 1000,
                 "impedance_ohms": 8,
                 "active": true
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 100,
+                "watts_max": 300
               }
             },
             {
@@ -273,6 +330,11 @@
                 "power_watts": 2000,
                 "impedance_ohms": 8,
                 "active": true
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 150,
+                "watts_max": 600
               }
             },
             {
@@ -285,6 +347,11 @@
               "default_properties": {
                 "active": true,
                 "power_watts": 200
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 60,
+                "watts_max": 250
               },
               "source": {
                 "url": "https://www.yorkville.com/legacy/product/yx15p",
@@ -304,6 +371,11 @@
                 "impedance_ohms": 8,
                 "active": true,
                 "max_spl_db": 134
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 130,
+                "watts_max": 500
               }
             },
             {
@@ -336,6 +408,11 @@
                 "active": true,
                 "crossover_hz": 100,
                 "max_spl_db": 135
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 200,
+                "watts_max": 700
               }
             },
             {
@@ -350,6 +427,11 @@
                 "active": true,
                 "crossover_hz": 80,
                 "max_spl_db": 132
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 200,
+                "watts_max": 800
               }
             }
           ]
@@ -372,7 +454,12 @@
                 "rack_units": 2,
                 "line_voltage_options": [100, 70]
               },
-              "routing": "all"
+              "routing": "all",
+              "power": {
+                "supply": "mains",
+                "watts": 70,
+                "watts_max": 330
+              }
             },
             {
               "_id": "generic-pa-amp-2x120",
@@ -389,7 +476,12 @@
                 "rack_units": 2,
                 "line_voltage_options": [100, 70]
               },
-              "routing": "channel"
+              "routing": "channel",
+              "power": {
+                "supply": "mains",
+                "watts": 70,
+                "watts_max": 330
+              }
             },
             {
               "_id": "generic-ceiling-spk-100v",
@@ -447,7 +539,7 @@
               "manufacturer": "Shure",
               "model": "ULXD4",
               "full_name": "Shure ULXD4 Digital Wireless Receiver",
-              "ports": ["xlr_out", "trs_out"],
+              "ports": ["xlr_out", "trs_out", "eth"],
               "default_properties": {
                 "frequency_band": "470-636 MHz",
                 "channels": 1,
@@ -456,6 +548,11 @@
               },
               "specs": {
                 "rack_units": 1
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 8,
+                "watts_max": 10
               }
             },
             {
@@ -463,7 +560,7 @@
               "type": "wireless_mic",
               "manufacturer": "Sennheiser",
               "model": "EW-DX EM 2",
-              "full_name": "Sennheiser EW-DX EM 2 Wireless Receiver",
+              "full_name": "Sennheiser EW-DX EM 2 Dante Wireless Receiver",
               "ports": ["xlr_out*2", "dante_out"],
               "default_properties": {
                 "frequency_band": "470-694 MHz",
@@ -473,6 +570,11 @@
               },
               "specs": {
                 "rack_units": 1
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 10,
+                "watts_max": 12
               }
             }
           ]
@@ -493,6 +595,10 @@
               },
               "specs": {
                 "requires_phantom": true
+              },
+              "power": {
+                "supply": "phantom",
+                "watts": 0
               }
             },
             {
@@ -506,23 +612,30 @@
                 "active": true,
                 "pad": 0
               },
-              "specs": {
-                "rack_units": 1
-              },
-              "routing": "channel"
+              "routing": "channel",
+              "power": {
+                "supply": "phantom",
+                "watts": 0,
+                "battery": true
+              }
             },
             {
               "_id": "focusrite-2i2",
               "type": "audio_interface",
               "manufacturer": "Focusrite",
               "model": "Scarlett 2i2",
-              "full_name": "Focusrite Scarlett 2i2 (4th Gen)",
-              "ports": ["xlr_in*2", "usb_out"],
+              "full_name": "Focusrite Scarlett 2i2 (4th Gen): 2 входа, выходы на мониторы, питание от USB",
+              "ports": ["xlr_in*2", "usb_out", "trs_out_l", "trs_out_r"],
               "default_properties": {
                 "input_gain": 45,
                 "sample_rate": 48,
                 "bit_depth": 24,
                 "phantom_power": true
+              },
+              "power": {
+                "supply": "usb",
+                "watts": 2.5,
+                "watts_max": 4.5
               }
             }
           ]
@@ -549,6 +662,11 @@
                 "fps": 60,
                 "ptz": true,
                 "zoom": 30
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 15,
+                "watts_max": 24
               }
             },
             {
@@ -563,6 +681,13 @@
                 "fps": 60,
                 "ptz": true,
                 "zoom": 20
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 40,
+                "watts_max": 50,
+                "alt": "poe",
+                "poe_class": "bt3"
               }
             },
             {
@@ -571,12 +696,19 @@
               "manufacturer": "PTZOptics",
               "model": "20X-SDI",
               "full_name": "PTZOptics 20X-SDI Camera",
-              "ports": ["hdmi_out", "sdi_out"],
+              "ports": ["hdmi_out", "sdi_out", "ip_out"],
               "default_properties": {
                 "resolution": "1920x1080",
                 "fps": 60,
                 "ptz": true,
                 "zoom": 20
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 10,
+                "watts_max": 12,
+                "alt": "poe",
+                "poe_class": "af"
               }
             },
             {
@@ -591,6 +723,13 @@
                 "fps": 60,
                 "ptz": true,
                 "zoom": 15
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 20,
+                "watts_max": 25,
+                "alt": "poe",
+                "poe_class": "at"
               }
             }
           ]
@@ -604,11 +743,16 @@
               "manufacturer": "Samsung",
               "model": "QM85R",
               "full_name": "Samsung QM85R 85\" 4K Display",
-              "ports": ["hdmi_in*3"],
+              "ports": ["hdmi_in*3", "eth"],
               "default_properties": {
                 "size_inches": 85,
                 "resolution": "3840x2160",
                 "brightness_nits": 500
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 250,
+                "watts_max": 400
               }
             },
             {
@@ -617,11 +761,16 @@
               "manufacturer": "LG",
               "model": "75UP8000",
               "full_name": "LG 75\" 4K UHD Display",
-              "ports": ["hdmi_in*2"],
+              "ports": ["hdmi_in*3", "eth"],
               "default_properties": {
                 "size_inches": 75,
                 "resolution": "3840x2160",
                 "brightness_nits": 300
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 140,
+                "watts_max": 200
               }
             },
             {
@@ -630,11 +779,16 @@
               "manufacturer": "Epson",
               "model": "EB-L1755U",
               "full_name": "Epson EB-L1755U Laser Projector",
-              "ports": ["hdmi_in*2", "sdi_in"],
+              "ports": ["hdmi_in*2", "sdi_in", "hdbt_in", "eth"],
               "default_properties": {
                 "lumens": 15000,
                 "resolution": "1920x1200",
                 "throw_ratio": 1.5
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 500,
+                "watts_max": 650
               }
             },
             {
@@ -643,11 +797,16 @@
               "manufacturer": "Barco",
               "model": "F90-4K13",
               "full_name": "Barco F90-4K13 Laser Projector",
-              "ports": ["hdmi_in_1", "sdi_in"],
+              "ports": ["hdmi_in_1", "sdi_in", "hdbt_in", "eth"],
               "default_properties": {
                 "lumens": 13000,
                 "resolution": "4096x2160",
                 "throw_ratio": 1.2
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 1000,
+                "watts_max": 1300
               }
             },
             {
@@ -656,11 +815,16 @@
               "manufacturer": "Christie",
               "model": "DWU1100-GS",
               "full_name": "Christie DWU1100-GS Laser Projector",
-              "ports": ["hdmi_in_1", "sdi_in"],
+              "ports": ["hdmi_in_1", "sdi_in", "hdbt_in", "eth"],
               "default_properties": {
                 "lumens": 11000,
                 "resolution": "1920x1200",
                 "throw_ratio": 1.3
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 600,
+                "watts_max": 800
               }
             },
             {
@@ -674,6 +838,11 @@
                 "size_inches": 165,
                 "resolution": "3840x2160",
                 "brightness_nits": 800
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 1500,
+                "watts_max": 4500
               }
             }
           ]
@@ -699,7 +868,12 @@
               "specs": {
                 "rack_units": 1
               },
-              "routing": "select"
+              "routing": "select",
+              "power": {
+                "supply": "mains",
+                "watts": 25,
+                "watts_max": 40
+              }
             },
             {
               "_id": "blackmagic-atem",
@@ -707,7 +881,26 @@
               "manufacturer": "Blackmagic Design",
               "model": "ATEM Mini Pro",
               "full_name": "Blackmagic ATEM Mini Pro",
-              "ports": ["hdmi_in*4", "hdmi_out", "usb_out", "eth"],
+              "ports": [
+                "hdmi_in*4",
+                "hdmi_out",
+                "usb_out",
+                "eth",
+                {
+                  "id": "trs_in_1",
+                  "type": "trs",
+                  "direction": "input",
+                  "signal_type": "analog_audio",
+                  "label": "MIC 1 (3.5)"
+                },
+                {
+                  "id": "trs_in_2",
+                  "type": "trs",
+                  "direction": "input",
+                  "signal_type": "analog_audio",
+                  "label": "MIC 2 (3.5)"
+                }
+              ],
               "default_properties": {
                 "inputs": 4,
                 "outputs": 1,
@@ -715,7 +908,12 @@
                 "max_resolution": "1920x1080",
                 "selected_input": 1
               },
-              "routing": "select"
+              "routing": "select",
+              "power": {
+                "supply": "adapter",
+                "watts": 15,
+                "watts_max": 20
+              }
             },
             {
               "_id": "roland-v60hd",
@@ -730,7 +928,12 @@
                 "max_resolution": "1920x1080",
                 "selected_input": 1
               },
-              "routing": "select"
+              "routing": "select",
+              "power": {
+                "supply": "mains",
+                "watts": 30,
+                "watts_max": 40
+              }
             },
             {
               "_id": "kramer-vp558",
@@ -747,7 +950,12 @@
               "specs": {
                 "rack_units": 1
               },
-              "routing": "select"
+              "routing": "select",
+              "power": {
+                "supply": "mains",
+                "watts": 25,
+                "watts_max": 35
+              }
             },
             {
               "_id": "lightware-mx2-8x8",
@@ -766,7 +974,12 @@
               "specs": {
                 "rack_units": 1
               },
-              "routing": "matrix"
+              "routing": "matrix",
+              "power": {
+                "supply": "mains",
+                "watts": 50,
+                "watts_max": 70
+              }
             }
           ]
         },
@@ -778,10 +991,15 @@
               "type": "extender",
               "manufacturer": "Типовое",
               "model": "Передатчик HDBaseT",
-              "full_name": "HDBaseT-передатчик (типовой): HDMI по витой паре до 100 м, в паре с приёмником",
+              "full_name": "HDBaseT-передатчик (типовой): HDMI по витой паре до 100 м, в паре с приёмником; питает приёмник по кабелю (PoH)",
               "ports": ["hdmi_in", "hdbt_out"],
               "default_properties": {
                 "max_resolution": "3840x2160"
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 5,
+                "watts_max": 8
               }
             },
             {
@@ -789,10 +1007,16 @@
               "type": "extender",
               "manufacturer": "Типовое",
               "model": "Приёмник HDBaseT",
-              "full_name": "HDBaseT-приёмник (типовой): витая пара от передатчика → HDMI",
+              "full_name": "HDBaseT-приёмник (типовой): витая пара от передатчика → HDMI; питание по кабелю от передатчика (PoH) или от своего блока",
               "ports": ["hdbt_in", "hdmi_out"],
               "default_properties": {
                 "max_resolution": "3840x2160"
+              },
+              "power": {
+                "supply": "poh",
+                "watts": 4,
+                "watts_max": 6,
+                "alt": "adapter"
               }
             },
             {
@@ -804,6 +1028,11 @@
               "ports": ["hdmi_in", "sdi_out"],
               "default_properties": {
                 "max_resolution": "1920x1080"
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 4,
+                "watts_max": 6
               }
             },
             {
@@ -815,6 +1044,11 @@
               "ports": ["sdi_in", "hdmi_out"],
               "default_properties": {
                 "max_resolution": "1920x1080"
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 4,
+                "watts_max": 6
               }
             },
             {
@@ -826,6 +1060,11 @@
               "ports": ["hdmi_in", "hdmi_out", "trs_out_l", "trs_out_r"],
               "default_properties": {
                 "max_resolution": "3840x2160"
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 4,
+                "watts_max": 6
               }
             },
             {
@@ -837,6 +1076,11 @@
               "ports": ["hdmi_in", "trs_in_l", "trs_in_r", "hdmi_out"],
               "default_properties": {
                 "max_resolution": "3840x2160"
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 4,
+                "watts_max": 6
               }
             }
           ]
@@ -865,6 +1109,12 @@
               "default_properties": {
                 "resolution": "1920x1080",
                 "output_level": -10
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 40,
+                "watts_max": 90,
+                "battery": true
               }
             },
             {
@@ -876,6 +1126,11 @@
               "ports": ["hdmi_out", "usb_out"],
               "default_properties": {
                 "resolution": "1920x1080"
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 8,
+                "watts_max": 12
               }
             }
           ]
@@ -895,6 +1150,13 @@
                 "fps": 60,
                 "storage_gb": 32,
                 "hdr": true
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 10,
+                "watts_max": 15,
+                "alt": "poe",
+                "poe_class": "at"
               }
             },
             {
@@ -908,6 +1170,11 @@
                 "resolution": "3840x2160",
                 "fps": 60,
                 "hdr": true
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 4,
+                "watts_max": 7
               }
             }
           ]
@@ -930,6 +1197,13 @@
               },
               "specs": {
                 "rack_units": 1
+              },
+              "power": {
+                "supply": "poe",
+                "watts": 14,
+                "watts_max": 20,
+                "alt": "adapter",
+                "poe_class": "at"
               }
             },
             {
@@ -946,6 +1220,13 @@
               },
               "specs": {
                 "rack_units": 1
+              },
+              "power": {
+                "supply": "poe",
+                "watts": 14,
+                "watts_max": 20,
+                "alt": "adapter",
+                "poe_class": "at"
               }
             },
             {
@@ -962,6 +1243,13 @@
               },
               "specs": {
                 "rack_units": 1
+              },
+              "power": {
+                "supply": "poe",
+                "watts": 10,
+                "watts_max": 13,
+                "alt": "adapter",
+                "poe_class": "at"
               }
             },
             {
@@ -978,6 +1266,13 @@
               },
               "specs": {
                 "rack_units": 1
+              },
+              "power": {
+                "supply": "poe",
+                "watts": 10,
+                "watts_max": 13,
+                "alt": "adapter",
+                "poe_class": "at"
               }
             }
           ]
@@ -999,6 +1294,11 @@
               },
               "specs": {
                 "rack_units": 1
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 15,
+                "watts_max": 18
               }
             },
             {
@@ -1013,6 +1313,12 @@
                 "bitrate_mbps": 20,
                 "streaming": true,
                 "max_resolution": "1920x1080"
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 10,
+                "watts_max": 12,
+                "battery": true
               }
             }
           ]
@@ -1030,6 +1336,11 @@
               "default_properties": {
                 "resolution": "1920x1080",
                 "output_level": -10
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 25,
+                "watts_max": 40
               }
             },
             {
@@ -1095,6 +1406,11 @@
                 "input_gain": 45,
                 "phantom_power": false,
                 "output_level": 4
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 50,
+                "watts_max": 80
               }
             }
           ]
@@ -1124,6 +1440,11 @@
               },
               "specs": {
                 "rack_units": 1
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 20,
+                "watts_max": 30
               }
             },
             {
@@ -1136,10 +1457,17 @@
               "default_properties": {
                 "ports": 24,
                 "poe": true,
-                "managed": true
+                "managed": true,
+                "poe_budget_w": 190
               },
               "specs": {
-                "rack_units": 1
+                "rack_units": 1,
+                "poe_standard": "at"
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 25,
+                "watts_max": 35
               }
             }
           ]
@@ -1160,8 +1488,11 @@
                 "dante": true,
                 "coverage_angle": 40
               },
-              "specs": {
-                "requires_poe": true
+              "power": {
+                "supply": "poe",
+                "watts": 8,
+                "watts_max": 12.95,
+                "poe_class": "af"
               }
             },
             {
@@ -1182,6 +1513,11 @@
               },
               "specs": {
                 "rack_units": 1
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 70,
+                "watts_max": 110
               }
             },
             {
@@ -1202,6 +1538,11 @@
               },
               "specs": {
                 "rack_units": 1
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 30,
+                "watts_max": 45
               }
             }
           ]
@@ -1223,6 +1564,11 @@
               },
               "specs": {
                 "rack_units": 1
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 10,
+                "watts_max": 14
               }
             },
             {
@@ -1239,6 +1585,11 @@
               },
               "specs": {
                 "rack_units": 1
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 8,
+                "watts_max": 12
               }
             },
             {
@@ -1255,6 +1606,11 @@
               },
               "specs": {
                 "rack_units": 1
+              },
+              "power": {
+                "supply": "adapter",
+                "watts": 12,
+                "watts_max": 15
               }
             }
           ]
@@ -1273,8 +1629,11 @@
                 "wifi_standard": "Wi-Fi 6",
                 "max_clients": 300
               },
-              "specs": {
-                "requires_poe": true
+              "power": {
+                "supply": "poe",
+                "watts": 9,
+                "watts_max": 13,
+                "poe_class": "at"
               }
             }
           ]
@@ -1293,8 +1652,11 @@
               "default_properties": {
                 "screen_size_in": 7
               },
-              "specs": {
-                "requires_poe": true
+              "power": {
+                "supply": "poe",
+                "watts": 6,
+                "watts_max": 12,
+                "poe_class": "af"
               }
             },
             {
@@ -1308,8 +1670,11 @@
               "default_properties": {
                 "screen_size_in": 10
               },
-              "specs": {
-                "requires_poe": true
+              "power": {
+                "supply": "poe",
+                "watts": 7,
+                "watts_max": 12,
+                "poe_class": "af"
               }
             }
           ]
@@ -1327,6 +1692,11 @@
               "ports": ["dmx_out_1", "dmx_out_2", "eth"],
               "default_properties": {
                 "universes": 2
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 40,
+                "watts_max": 60
               }
             },
             {
@@ -1336,7 +1706,17 @@
               "manufacturer": "Типовое",
               "model": "Светодиодный прожектор PAR",
               "full_name": "Светодиодный прожектор PAR RGBW (типовой): вход и проходной выход DMX, режимы 4 или 8 каналов",
-              "ports": ["dmx_in", "dmx_thru"],
+              "ports": [
+                "dmx_in",
+                "dmx_thru",
+                {
+                  "id": "pwr_thru",
+                  "type": "power",
+                  "direction": "output",
+                  "signal_type": "mains",
+                  "label": "~230 В ВЫХ"
+                }
+              ],
               "default_properties": {
                 "dmx_address": 1,
                 "dmx_channels": 8,
@@ -1344,6 +1724,11 @@
               },
               "specs": {
                 "dmx_channels_options": [8, 4]
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 120,
+                "watts_max": 180
               }
             },
             {
@@ -1353,7 +1738,17 @@
               "manufacturer": "Типовое",
               "model": "Вращающаяся голова",
               "full_name": "Прибор с вращающейся головой (moving head, типовой): вход и проходной выход DMX, режимы 16 или 24 канала",
-              "ports": ["dmx_in", "dmx_thru"],
+              "ports": [
+                "dmx_in",
+                "dmx_thru",
+                {
+                  "id": "pwr_thru",
+                  "type": "power",
+                  "direction": "output",
+                  "signal_type": "mains",
+                  "label": "~230 В ВЫХ"
+                }
+              ],
               "default_properties": {
                 "dmx_address": 1,
                 "dmx_channels": 16,
@@ -1361,6 +1756,11 @@
               },
               "specs": {
                 "dmx_channels_options": [16, 24]
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 300,
+                "watts_max": 450
               }
             },
             {
@@ -1374,6 +1774,144 @@
               "default_properties": {},
               "specs": {
                 "rack_units": 1
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 8,
+                "watts_max": 12
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "power",
+      "name": "Power",
+      "icon": "⚡",
+      "subcategories": [
+        {
+          "name": "Power Distribution",
+          "items": [
+            {
+              "_id": "generic-pdu-8",
+              "type": "pdu",
+              "manufacturer": "Типовое",
+              "model": "Блок розеток 8×C13",
+              "full_name": "Блок розеток 19″ (типовой): 8 розеток C13, 16 А, общий выключатель с индикатором",
+              "ports": ["pwr_out*8"],
+              "default_properties": {
+                "rating_a": 16
+              },
+              "specs": {
+                "rack_units": 1
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 1
+              }
+            },
+            {
+              "_id": "generic-pdu-switched-8",
+              "type": "pdu",
+              "manufacturer": "Типовое",
+              "model": "Управляемый блок розеток 8×C13",
+              "full_name": "Управляемый блок розеток 19″ (типовой): 8 розеток C13, каждая включается отдельно (по сети), 16 А",
+              "ports": ["pwr_out*8", "eth"],
+              "default_properties": {
+                "rating_a": 16,
+                "outlet:pwr_out_1": true,
+                "outlet:pwr_out_2": true,
+                "outlet:pwr_out_3": true,
+                "outlet:pwr_out_4": true,
+                "outlet:pwr_out_5": true,
+                "outlet:pwr_out_6": true,
+                "outlet:pwr_out_7": true,
+                "outlet:pwr_out_8": true
+              },
+              "specs": {
+                "rack_units": 1
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 5
+              }
+            },
+            {
+              "_id": "generic-sequencer-8",
+              "type": "power_sequencer",
+              "manufacturer": "Типовое",
+              "model": "Секвенсор питания 8 каналов",
+              "full_name": "Секвенсор питания 19″ (типовой): 8 розеток включаются по очереди 1→8 и выключаются в обратном порядке, 16 А",
+              "ports": ["pwr_out*8"],
+              "default_properties": {
+                "rating_a": 16,
+                "step_s": 2
+              },
+              "specs": {
+                "rack_units": 1
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 3
+              }
+            },
+            {
+              "_id": "generic-ups-1500",
+              "type": "ups",
+              "manufacturer": "Типовое",
+              "model": "ИБП 1500 ВА",
+              "full_name": "Источник бесперебойного питания 19″ (типовой): 1500 ВА / 1350 Вт, 6 розеток C13, батареи 2×12 В 9 А·ч",
+              "ports": ["pwr_out*6"],
+              "default_properties": {
+                "rating_w": 1350,
+                "battery_wh": 216,
+                "input_mains": true
+              },
+              "specs": {
+                "rack_units": 2
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 25
+              }
+            }
+          ]
+        },
+        {
+          "name": "PoE",
+          "items": [
+            {
+              "_id": "generic-poe-injector",
+              "type": "poe_injector",
+              "manufacturer": "Типовое",
+              "model": "PoE+ инжектор",
+              "full_name": "PoE+ инжектор (типовой): подаёт питание 802.3at до 30 Вт в кабель Ethernet — для коммутатора без PoE",
+              "ports": [
+                {
+                  "id": "eth_data",
+                  "type": "cat6",
+                  "direction": "bidirectional",
+                  "signal_type": "network",
+                  "label": "DATA IN"
+                },
+                {
+                  "id": "eth_poe",
+                  "type": "cat6",
+                  "direction": "bidirectional",
+                  "signal_type": "network",
+                  "label": "PoE OUT"
+                }
+              ],
+              "default_properties": {
+                "poe_budget_w": 30
+              },
+              "specs": {
+                "poe_standard": "at"
+              },
+              "power": {
+                "supply": "mains",
+                "watts": 2
               }
             }
           ]

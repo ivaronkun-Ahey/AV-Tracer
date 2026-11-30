@@ -1,6 +1,6 @@
 {
   "name": "dante-network",
-  "description": "Микрофонный массив и AV-over-IP на коммутаторе без PoE: аудио идёт только в DSP, видео — только в декодер",
+  "description": "Микрофонный массив, сенсорная панель и точка доступа (питание PoE) на коммутаторе без PoE — без питания (ошибки); видео AV-over-IP идёт только в декодер",
   "devices": [
     {
       "id": "mxa",
@@ -758,7 +758,7 @@
     }
   ],
   "expected": {
-    "valid": true,
+    "valid": false,
     "signal_flows": [
       {
         "type": "audio",
@@ -779,7 +779,8 @@
         ],
         "final_level_db": 4,
         "level_at": "amp",
-        "status": "ok"
+        "status": "error",
+        "note": "«MXA910» без питания"
       },
       {
         "type": "video",
@@ -802,26 +803,26 @@
         "status": "ok"
       }
     ],
-    "warnings": [
+    "warnings": [],
+    "errors": [
       {
         "type": "no_poe",
         "device": "mxa",
-        "message": "«MXA910» требует питания PoE, но коммутатор «SG350-28» его не подаёт",
-        "severity": "medium"
+        "message": "«MXA910» требует питания PoE (802.3af): «SG350-28» не подаёт PoE — подключите к коммутатору с PoE или через PoE-инжектор",
+        "severity": "high"
       },
       {
         "type": "no_poe",
         "device": "panel",
-        "message": "«TSW-770» требует питания PoE, но коммутатор «SG350-28» его не подаёт",
-        "severity": "medium"
+        "message": "«TSW-770» требует питания PoE (802.3af): «SG350-28» не подаёт PoE — подключите к коммутатору с PoE или через PoE-инжектор",
+        "severity": "high"
       },
       {
         "type": "no_poe",
         "device": "ap",
-        "message": "«UniFi U6-Pro» требует питания PoE, но коммутатор «SG350-28» его не подаёт",
-        "severity": "medium"
+        "message": "«UniFi U6-Pro» требует питания PoE (802.3af): «SG350-28» не подаёт PoE — подключите к коммутатору с PoE или через PoE-инжектор",
+        "severity": "high"
       }
-    ],
-    "errors": []
+    ]
   }
 }

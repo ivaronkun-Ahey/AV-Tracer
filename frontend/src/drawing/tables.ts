@@ -2,6 +2,8 @@ import { ProjectDoc } from '../types/device.types';
 import { rackBom, rackTitle } from '../data/racks';
 import { buildBom, buildCableSchedule, cableTotals } from '../features/exportDocs';
 import { CABLE_DESCRIPTION } from '../data/cables';
+import { powerReport, supplyText } from '../features/powerReport';
+import { ampsOf, btuOf, powerSupplyOf } from '../sim/power';
 import { CableType } from '../types/device.types';
 import { Prim, Rect, SheetFormat, TITLE_BLOCK, TextMeasure, frameRect, line, sheetSize, wrapText, cellText } from './sheet';
 
@@ -154,10 +156,18 @@ export function specRows({ devices, connections, rooms, racks = [] }: ProjectDoc
       rows.push(empty(r.room || 'Вне помещений'));
     }
     const generic = r.data.kind === 'generic';
+    // Питание — в технической характеристике: «~230 В, 90 Вт», «PoE+ (802.3at), 14 Вт»
+    const sample = devices.find((d) => d.manufacturer === r.manufacturer && d.model === r.model);
+    const supply = sample && powerSupplyOf(sample);
+    const watts = sample?.properties.consumption_w;
+    const power =
+      sample && supply && supply !== 'phantom'
+        ? `; питание: ${supplyText(sample)}${typeof watts === 'number' ? `, ${String(watts).replace('.', ',')} Вт` : ''}`
+        : '';
     rows.push({
       cells: [
         r.tags.join(', '),
-        `${r.type}. ${r.fullName}`,
+        `${r.type}. ${r.fullName}${power}`,
         r.model,
         '',
         generic ? '' : r.manufacturer,
@@ -240,5 +250,59 @@ export function cableRows({ devices, connections, rooms }: ProjectDoc): TableRow
       rows.push({ cells });
     }
   }
+  return rows;
+}
+
+/** Таблица электрических нагрузок (сумма ширин — 395 мм, как у остальных таблиц на А3). */
+export function powerColumns(withRooms: boolean): Column[] {
+  return [
+    { title: 'Обозна- чение', width: 22, align: 'center' },
+    { title: 'Наименование', width: withRooms ? 85 : 125 },
+    ...(withRooms ? [{ title: 'Помещение', width: 40 }] : []),
+    { title: 'Питание', width: 40 },
+    { title: 'Откуда питание', width: 70 },
+    { title: 'Потребле- ние, Вт', width: 25, align: 'center' },
+    { title: 'Наиболь- шее, Вт', width: 25, align: 'center' },
+    { title: 'Ток, А', width: 20, align: 'center' },
+    { title: 'Тепло, БТЕ/ч', width: 25, align: 'center' },
+    { title: 'Примечание', width: 43 },
+  ];
+}
+
+export function powerRows(doc: ProjectDoc): TableRow[] {
+  const withRooms = doc.rooms.length > 0;
+  const report = powerReport(doc);
+  const num = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+  const rows: TableRow[] = report.rows.map((r) => ({
+    cells: [
+      r.tag,
+      `${r.type} ${r.device}`,
+      ...(withRooms ? [r.room] : []),
+      r.supply,
+      r.feed,
+      r.supply.startsWith('фантом') ? '—' : num(r.watts),
+      r.supply.startsWith('фантом') ? '—' : num(r.wattsMax),
+      num(ampsOf(r.watts)),
+      String(btuOf(r.watts)),
+      r.state === 'работает' ? '' : r.state,
+    ],
+  }));
+  const width = powerColumns(withRooms).length;
+  const total = (name: string, t: { watts: number; wattsMax: number; amps: number; btu: number }): TableRow => {
+    const cells = Array(width).fill('');
+    cells[1] = name;
+    cells[width - 5] = num(t.watts);
+    cells[width - 4] = num(t.wattsMax);
+    cells[width - 3] = num(t.amps);
+    cells[width - 2] = String(t.btu);
+    return { cells };
+  };
+  rows.push({ cells: ['', 'Итого', ...Array(width - 2).fill('')], section: true });
+  for (const g of report.rooms) rows.push(total(g.name, g.totals));
+  for (const g of report.racks) rows.push(total(`Шкаф ${g.name}`, g.totals));
+  rows.push(total('Всего по проекту', report.total));
+  rows.push({
+    cells: ['', 'Потребление ориентировочное (по каталогу); ток — при 230 В, cos φ ≈ 0,9; тепловыделение принято равным потреблению', ...Array(width - 2).fill('')],
+  });
   return rows;
 }

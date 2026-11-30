@@ -38,6 +38,10 @@ import ConnectionInspector from './ConnectionInspector';
 import { DeviceRoomField, RoomPanel, RoomsAndDevices } from './RoomPanels';
 import { DeviceRackField } from './RackView';
 import NumberField from './NumberField';
+import PowerSection from './PowerSection';
+
+/** Параметры питания показываются в разделе «Питание», а не общим списком. */
+const POWER_KEYS = new Set(['power_on', 'consumption_w', 'power_source']);
 
 const PropertiesPanel: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -127,6 +131,7 @@ const PropertiesPanel: React.FC = () => {
       <DeviceRoomField key={`room:${device.id}`} device={device} />
       <DeviceRackField key={`rack:${device.id}`} device={device} />
       {renderProperties(device, onChange)}
+      <PowerSection device={device} />
       {renderChannelGains(device, connections, onChange)}
 
       {/* Подключения */}
@@ -407,7 +412,7 @@ function renderChannelGains(
 function renderProperties(device: Device, onChange: (prop: string, value: PropValue) => void) {
   const props = device.properties || {};
   // Параметры каналов (gain:<порт>, phantom:<порт>) показываются отдельным блоком
-  const keys = Object.keys(props).filter((k) => !k.includes(':'));
+  const keys = Object.keys(props).filter((k) => !k.includes(':') && !POWER_KEYS.has(k));
   if (keys.length === 0) {
     return (
       <Typography variant="body2" color="text.secondary">

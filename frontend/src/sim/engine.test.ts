@@ -218,7 +218,7 @@ describe('runSimulation', () => {
     expect(r.errors.some((e) => e.type === 'signal_mismatch')).toBe(false);
   });
 
-  it('предупреждает о PoE-устройстве на коммутаторе без PoE', () => {
+  it('PoE-устройство на коммутаторе без PoE — без питания (ошибка)', () => {
     const devices: Device[] = [
       dev({ id: 'ap', type: 'wireless_ap', specs: { requires_poe: true } }),
       dev({ id: 'sw', type: 'network_switch', properties: { poe: false } }),
@@ -227,7 +227,7 @@ describe('runSimulation', () => {
       { id: 'c', from: { device: 'ap', port: 'e' }, to: { device: 'sw', port: 'p' }, cable_type: 'cat6', cable_length: 1 },
     ];
     const r = runSimulation(devices, conn);
-    expect(r.warnings.some((w) => w.type === 'no_poe')).toBe(true);
+    expect(r.errors.some((w) => w.type === 'no_poe')).toBe(true);
   });
 
   it('PoE-устройство напрямую к процессору — без питания; через коммутатор с PoE — в порядке', () => {
@@ -236,10 +236,12 @@ describe('runSimulation', () => {
     const poe = dev({ id: 'sw', type: 'network_switch', properties: { poe: true } });
     const link = (to: string): Connection => ({ id: `c-${to}`, from: { device: 'ap', port: 'e' }, to: { device: to, port: 'p' }, cable_type: 'cat6', cable_length: 1 });
     const direct = runSimulation([ap, dsp], [link('dsp')]);
-    expect(direct.warnings.find((w) => w.type === 'no_poe')?.message).toContain('подключите к коммутатору с PoE');
-    expect(runSimulation([ap, dsp, poe], [link('dsp'), link('sw')]).warnings.some((w) => w.type === 'no_poe')).toBe(false);
+    expect(direct.errors.find((w) => w.type === 'no_poe')?.message).toContain('подключите к коммутатору с PoE');
+    const viaSwitch = runSimulation([ap, dsp, poe], [link('dsp'), link('sw')]);
+    expect([...viaSwitch.errors, ...viaSwitch.warnings].some((w) => w.type === 'no_poe')).toBe(false);
     // Ещё не подключено — не предупреждаем
     expect(runSimulation([ap], []).warnings).toEqual([]);
+    expect(runSimulation([ap], []).errors).toEqual([]);
   });
 
   it('масштабатор меняет итоговое разрешение видеоцепочки', () => {

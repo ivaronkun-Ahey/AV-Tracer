@@ -1,4 +1,5 @@
 import { createContext } from 'react';
+import type { PowerAnalysis } from '../sim/power';
 
 /** Цвета холста. Тёмная тема — для работы, светлая — для печати и экспорта. */
 export interface CanvasPalette {
@@ -17,6 +18,10 @@ export interface CanvasPalette {
   connecting: string;
   error: string;
   warning: string;
+  /** Полоса питания: есть питание, нет питания, выключено. */
+  powerOn: string;
+  powerOff: string;
+  footerFill: string;
 }
 
 export const DARK_PALETTE: CanvasPalette = {
@@ -35,6 +40,9 @@ export const DARK_PALETTE: CanvasPalette = {
   connecting: '#FFC107',
   error: '#F44336',
   warning: '#FF9800',
+  powerOn: '#3DDC84',
+  powerOff: '#6b7685',
+  footerFill: '#171d27',
 };
 
 export const LIGHT_PALETTE: CanvasPalette = {
@@ -53,6 +61,9 @@ export const LIGHT_PALETTE: CanvasPalette = {
   connecting: '#b58100',
   error: '#c62828',
   warning: '#e65100',
+  powerOn: '#2e7d32',
+  powerOff: '#6b7280',
+  footerFill: '#f6f7f9',
 };
 
 export interface CanvasRender {
@@ -60,6 +71,8 @@ export interface CanvasRender {
   /** false — статичная отрисовка для экспорта: без выделений, подсказок и обработчиков. */
   interactive: boolean;
   showCableLabels: boolean;
+  /** Питание устройств (кто включён, от чего питается) — для полосы питания. */
+  power?: PowerAnalysis;
 }
 
 export const CanvasRenderContext = createContext<CanvasRender>({

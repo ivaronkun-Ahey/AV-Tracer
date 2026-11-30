@@ -30,6 +30,7 @@ const KINDS: Array<{ kind: DrawingKind; title: string }> = [
   { kind: 'racks', title: 'Схема расположения оборудования в шкафах' },
   { kind: 'plan', title: 'План расположения оборудования' },
   { kind: 'cables', title: 'Кабельный журнал' },
+  { kind: 'power', title: 'Таблица электрических нагрузок' },
   { kind: 'spec', title: 'Спецификация оборудования (ГОСТ 21.110)' },
 ];
 

@@ -21,6 +21,7 @@ import { deviceTypeLabel } from '../data/labels';
 import { LINE_MAX_DBU, LINE_MIN_DBU, runSimulation } from '../sim/engine';
 import { SignalFlow, SimFix, SimIssue } from '../types/device.types';
 import { findLesson } from '../learning/lessons';
+import PowerSummary from './PowerSummary';
 
 function levelVerdict(db: number): string {
   if (db < LINE_MIN_DBU) return 'слабый сигнал';
@@ -206,6 +207,8 @@ const SimulationPanel: React.FC = () => {
                   </Box>
                 ))}
               </Stack>
+              <Divider sx={{ my: 2, borderColor: '#30363d' }} />
+              <PowerSummary />
             </Box>
           </Box>
 

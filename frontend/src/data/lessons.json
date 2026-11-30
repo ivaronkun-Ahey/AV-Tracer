@@ -139,10 +139,10 @@
       "kind": "build",
       "level": 2,
       "goal": "Проектор стоит в проекционной, в 30 м от кафедры с ноутбуком. Доведите до него изображение.",
-      "theory": "HDMI на 30 м не работает надёжно. HDBaseT-удлинитель передаёт видео по витой паре до 100 м: передатчик у источника, приёмник у проектора, между ними — кабель Cat6. Это не Ethernet: в сетевой коммутатор такой кабель не включают.",
+      "theory": "HDMI на 30 м не работает надёжно. HDBaseT-удлинитель передаёт видео по витой паре до 100 м: передатчик у источника, приёмник у проектора, между ними — кабель Cat6. Это не Ethernet: в сетевой коммутатор такой кабель не включают. Приёмник обычно питается по тому же кабелю от передатчика (PoH), а у многих проекторов HDBaseT-вход встроен — тогда приёмник не нужен.",
       "hints": [
         "Добавьте передатчик и приёмник HDBaseT (раздел «Удлинители и конвертеры»).",
-        "Ноутбук → передатчик (HDMI), передатчик → приёмник (HDBT, Cat6), приёмник → проектор (HDMI).",
+        "Ноутбук → передатчик (HDMI), передатчик → приёмник (HDBT, Cat6), приёмник → проектор (HDMI). Или передатчик → вход HDBT IN проектора.",
         "Кликните по кабелю между передатчиком и приёмником и задайте длину 30 м; HDMI-кабели оставьте короткими."
       ],
       "palette": ["generic-laptop", "epson-l1755u", "generic-hdbt-tx", "generic-hdbt-rx", "cisco-sg350"],
@@ -175,7 +175,7 @@
       },
       "checks": [
         { "type": "reaches", "text": "Изображение доходит до проектора по трассе не короче 30 м", "domain": "video", "from": { "type": "computer" }, "to": { "type": "projector" }, "minLength": 30 },
-        { "type": "reaches", "text": "Изображение идёт через удлинитель HDBaseT (передатчик и приёмник)", "domain": "video", "from": { "type": "computer" }, "to": { "type": "projector" }, "via": [{ "model": "Передатчик HDBaseT" }, { "model": "Приёмник HDBaseT" }] },
+        { "type": "reaches", "text": "Изображение идёт по HDBaseT (через передатчик)", "domain": "video", "from": { "type": "computer" }, "to": { "type": "projector" }, "via": [{ "model": "Передатчик HDBaseT" }] },
         { "type": "no_issue", "text": "Ни один кабель не длиннее допустимого", "issues": ["cable_length"] },
         { "type": "no_errors", "text": "В схеме нет ошибок" }
       ]
@@ -745,6 +745,64 @@
       "checks": [
         { "type": "no_issue", "text": "Каналы прожекторов не пересекаются", "issues": ["dmx_address_overlap", "dmx_address_range"] },
         { "type": "no_issue", "text": "Линия DMX завершена терминатором", "issues": ["dmx_no_terminator", "dmx_terminator_middle"] },
+        { "type": "no_errors", "text": "В схеме нет ошибок" }
+      ]
+    },
+    {
+      "id": "fix-power",
+      "title": "Неисправность: нет звука после включения",
+      "kind": "troubleshoot",
+      "level": 2,
+      "allowFixes": false,
+      "goal": "Утром систему включили, но из колонок тишина, хотя микшер работает. Найдите, почему нет звука, и исправьте.",
+      "theory": "Устройство без питания сигнал не пропускает. Питание приходит по цепочке: розетка → блок розеток → кабель питания → вход питания устройства (гнездо внизу). У управляемого блока розеток каждая розетка включается отдельно. Полоса внизу устройства показывает питание: зелёная кнопка ⏻ — работает, красная — питания нет, серая — устройство выключено.",
+      "hints": [
+        "Посмотрите на полосы питания внизу устройств: у какого кнопка ⏻ красная?",
+        "Выберите усилитель: в разделе «Питание» видно, от какой розетки он питается и почему питания нет.",
+        "Выберите блок розеток и включите розетку, в которую включён усилитель."
+      ],
+      "palette": ["shure-sm58", "yamaha-mg12xu", "crown-xls2502", "ev-evf1122", "generic-pdu-switched-8"],
+      "start": {
+        "devices": [
+          { "id": "mic", "eq": "shure-sm58", "x": 40, "y": 80 },
+          { "id": "mix", "eq": "yamaha-mg12xu", "x": 340, "y": 80 },
+          { "id": "amp", "eq": "crown-xls2502", "x": 640, "y": 80 },
+          { "id": "spk1", "eq": "ev-evf1122", "x": 940, "y": 80 },
+          { "id": "spk2", "eq": "ev-evf1122", "x": 940, "y": 220 },
+          { "id": "pdu", "eq": "generic-pdu-switched-8", "x": 340, "y": 520, "props": { "outlet:pwr_out_2": false } }
+        ],
+        "connections": [
+          { "from": "mic.xlr_out", "to": "mix.xlr_in_1", "length": 5 },
+          { "from": "mix.xlr_out_l", "to": "amp.xlr_in_l", "length": 3 },
+          { "from": "mix.xlr_out_r", "to": "amp.xlr_in_r", "length": 3 },
+          { "from": "amp.speakon_out_l", "to": "spk1.speakon_in", "length": 15 },
+          { "from": "amp.speakon_out_r", "to": "spk2.speakon_in", "length": 15 },
+          { "from": "pdu.pwr_out_1", "to": "mix.pwr_in", "length": 2 },
+          { "from": "pdu.pwr_out_2", "to": "amp.pwr_in", "length": 2 }
+        ]
+      },
+      "solution": {
+        "devices": [
+          { "id": "mic", "eq": "shure-sm58", "x": 40, "y": 80 },
+          { "id": "mix", "eq": "yamaha-mg12xu", "x": 340, "y": 80 },
+          { "id": "amp", "eq": "crown-xls2502", "x": 640, "y": 80 },
+          { "id": "spk1", "eq": "ev-evf1122", "x": 940, "y": 80 },
+          { "id": "spk2", "eq": "ev-evf1122", "x": 940, "y": 220 },
+          { "id": "pdu", "eq": "generic-pdu-switched-8", "x": 340, "y": 520 }
+        ],
+        "connections": [
+          { "from": "mic.xlr_out", "to": "mix.xlr_in_1", "length": 5 },
+          { "from": "mix.xlr_out_l", "to": "amp.xlr_in_l", "length": 3 },
+          { "from": "mix.xlr_out_r", "to": "amp.xlr_in_r", "length": 3 },
+          { "from": "amp.speakon_out_l", "to": "spk1.speakon_in", "length": 15 },
+          { "from": "amp.speakon_out_r", "to": "spk2.speakon_in", "length": 15 },
+          { "from": "pdu.pwr_out_1", "to": "mix.pwr_in", "length": 2 },
+          { "from": "pdu.pwr_out_2", "to": "amp.pwr_in", "length": 2 }
+        ]
+      },
+      "checks": [
+        { "type": "reaches", "text": "Звук микрофона доходит до обеих колонок", "domain": "audio", "from": { "type": "microphone" }, "to": { "type": "speaker" }, "all": true },
+        { "type": "no_issue", "text": "Всё оборудование получает питание", "issues": ["no_power", "power_off"] },
         { "type": "no_errors", "text": "В схеме нет ошибок" }
       ]
     }

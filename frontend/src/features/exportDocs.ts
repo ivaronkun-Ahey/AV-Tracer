@@ -4,6 +4,8 @@ import { deviceTypeLabel, portLabel, SIGNAL_LABELS, CATEGORY_LABELS } from '../d
 import { deviceTags } from '../data/deviceTags';
 import { roomNameOf } from '../data/rooms';
 import { Provenance, provenance } from '../data/equipment';
+import { ampsOf, btuOf, PowerTotals } from '../sim/power';
+import { formatWatts, powerReport } from './powerReport';
 
 export interface BomRow {
   /** Помещение (пустая строка — вне помещений или в проекте нет помещений). */
@@ -38,7 +40,7 @@ export interface CableTotal {
   length: number;
 }
 
-const CATEGORY_ORDER = ['audio', 'video', 'network', 'control'];
+const CATEGORY_ORDER = ['audio', 'video', 'network', 'control', 'power'];
 
 /**
  * Спецификация: одинаковые модели объединяются в одну строку с количеством;
@@ -262,6 +264,7 @@ export function documentationHtml(imageUrl: string, { devices, connections, room
   const withRooms = rooms.length > 0;
   const roomCol = <T,>(value: T) => (withRooms ? [value] : []);
   const totals = cableTotals(cables);
+  const power = powerReport({ devices, connections, rooms });
   const day = date.toLocaleDateString('ru-RU');
   const table = (head: string[], body: (string | number)[][]) =>
     `<table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body
@@ -329,7 +332,80 @@ export function documentationHtml(imageUrl: string, { devices, connections, room
     ['Тип', 'Кол-во', 'Длина, м'],
     totals.map((t) => [t.cable, t.count, t.length])
   )}</div>
+  ${
+    power.rows.length === 0
+      ? ''
+      : `<h2>Электропитание</h2>
+  ${table(
+    ['Обозначение', 'Устройство', ...roomCol('Помещение'), 'Питание', 'Откуда питание', 'Потребление, Вт', 'Наибольшее, Вт'],
+    power.rows.map((r) => [r.tag, r.device, ...roomCol(r.room), r.supply, r.feed, r.watts, r.wattsMax])
+  )}
+  <h2>Итого по питанию</h2>
+  <div class="totals">${table(
+    ['', 'Потребление', 'Наибольшее', 'Ток, А', 'Тепло, БТЕ/ч'],
+    [...power.rooms.map((g) => [g.name, g.totals] as const), ['Всего', power.total] as const].map(([name, t]: readonly [string, PowerTotals]) => [
+      name,
+      formatWatts(t.watts),
+      formatWatts(t.wattsMax),
+      t.amps,
+      t.btu,
+    ])
+  )}</div>
+  <p>Потребление ориентировочное (по каталогу); ток — при 230 В и cos φ ≈ 0,9; тепловыделение принято равным потреблению.</p>`
+  }
 </section>
 </body>
 </html>`;
+}
+
+/** Таблица потребления для Excel: устройства, затем итоги по помещениям, шкафам и всего. */
+export function powerCsv(doc: ProjectDoc): string {
+  const r = powerReport(doc);
+  const head = [
+    'Обозначение',
+    'Устройство',
+    'Тип',
+    'Помещение',
+    'Шкаф',
+    'Питание',
+    'Откуда питание',
+    'Состояние',
+    'Потребление, Вт',
+    'Наибольшее, Вт',
+    'Ток, А',
+    'Тепловыделение, БТЕ/ч',
+  ];
+  const body: (string | number)[][] = r.rows.map((x) => [
+    x.tag,
+    x.device,
+    x.type,
+    x.room,
+    x.rack,
+    x.supply,
+    x.feed,
+    x.state,
+    x.watts,
+    x.wattsMax,
+    ampsOf(x.watts),
+    btuOf(x.watts),
+  ]);
+  const totalRow = (name: string, t: PowerTotals): (string | number)[] => [
+    '',
+    name,
+    '',
+    '',
+    '',
+    '',
+    '',
+    `устройств: ${t.devices}`,
+    t.watts,
+    t.wattsMax,
+    t.amps,
+    t.btu,
+  ];
+  body.push([]);
+  for (const g of r.rooms) body.push(totalRow(`Итого: ${g.name}`, g.totals));
+  for (const g of r.racks) body.push(totalRow(`Итого шкаф: ${g.name}`, g.totals));
+  body.push(totalRow('Итого по проекту', r.total));
+  return toCsv([head, ...body]);
 }

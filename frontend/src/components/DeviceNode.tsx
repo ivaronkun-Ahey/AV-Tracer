@@ -1,5 +1,5 @@
 import React, { useContext } from 'react';
-import { Group, Rect, Text, Circle, Path } from 'react-konva';
+import { Group, Rect, Text, Circle, Path, Arc, Line } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { useAppDispatch, useAppSelector } from '../store';
 import {
@@ -10,6 +10,7 @@ import {
   completeConnection,
   cancelConnection,
   showToast,
+  updateDeviceProperty,
 } from '../features/canvasSlice';
 import { isPortBusy } from '../features/connectionRules';
 import { Device, Port } from '../types/device.types';
@@ -19,7 +20,9 @@ import {
   HEADER_H,
   ROW_H,
   PORT_R,
+  FOOTER_H,
   PortSlot,
+  hasFooter,
   nodeSize,
   portSlots,
   slotOffset,
@@ -31,6 +34,7 @@ import {
 import { deviceIconPath, ICON_VIEWBOX } from './deviceIcons';
 import { CanvasRenderContext } from './canvasTheme';
 import { routingMode, selectedInput } from '../sim/signalPaths';
+import { hasPowerSwitch, supplyShort } from '../sim/power';
 
 interface DeviceNodeProps {
   device: Device;
@@ -44,7 +48,7 @@ const ICON_SIZE = 22;
 
 const DeviceNode: React.FC<DeviceNodeProps> = ({ device, tag }) => {
   const dispatch = useAppDispatch();
-  const { palette, interactive } = useContext(CanvasRenderContext);
+  const { palette, interactive, power } = useContext(CanvasRenderContext);
   const selectedDeviceId = useAppSelector((s) => s.canvas.selectedDeviceId);
   const connectionInProgress = useAppSelector((s) => s.canvas.connectionInProgress);
   const devices = useAppSelector((s) => s.canvas.devices);
@@ -98,7 +102,11 @@ const DeviceNode: React.FC<DeviceNodeProps> = ({ device, tag }) => {
     const busy = isPortBusy(connections, device.id, port);
     if (!connecting) {
       if (role === 'input') {
-        dispatch(showToast({ message: 'Начните соединение с выхода (порты справа)', severity: 'info' }));
+        const message =
+          port.signal_type === 'mains'
+            ? 'Кабель питания начинается с розетки блока розеток или ИБП (порты справа); без кабеля устройство питается от розетки помещения'
+            : 'Начните соединение с выхода (порты справа)';
+        dispatch(showToast({ message, severity: 'info' }));
       } else if (busy) {
         dispatch(showToast({ message: 'Этот порт уже занят кабелем', severity: 'warning' }));
       } else {
@@ -154,6 +162,24 @@ const DeviceNode: React.FC<DeviceNodeProps> = ({ device, tag }) => {
         }
       : {};
     const labelWidth = NODE_W / 2 - 14;
+    if (side === 'bottom') {
+      // Вход питания на нижней кромке: подпись — в полосе питания
+      return (
+        <Group key={`${side}-${port.id}`} opacity={dimmed ? 0.35 : 1}>
+          {compatible && <Circle x={x} y={y} radius={PORT_R + 4} fill="#3DDC8455" listening={false} />}
+          <Circle
+            x={x}
+            y={y}
+            radius={PORT_R}
+            fill={isConnected(port) ? color : palette.nodeFill}
+            stroke={compatible ? '#3DDC84' : color}
+            strokeWidth={compatible ? 2.5 : 2}
+            hitStrokeWidth={14}
+            {...handlers}
+          />
+        </Group>
+      );
+    }
     return (
       <Group key={`${side}-${port.id}`} opacity={dimmed ? 0.35 : 1}>
         {/* Вся строка порта — область клика */}
@@ -194,6 +220,31 @@ const DeviceNode: React.FC<DeviceNodeProps> = ({ device, tag }) => {
   };
 
   const typeLine = `${deviceTypeLabel(device.type)} · ${device.manufacturer}`;
+
+  // Полоса питания: способ питания и потребление, состояние и выключатель
+  const footer = hasFooter(device);
+  const state = power?.devices[device.id];
+  const socket = slots.some((sl) => sl.side === 'bottom');
+  const switchable = hasPowerSwitch(device);
+  const stateColor = !state || state.powered ? palette.powerOn : state.switchedOn ? palette.error : palette.powerOff;
+  const footerText = !state
+    ? supplyShort(device)
+    : !state.switchedOn
+      ? 'выключено'
+      : !state.powered
+        ? 'нет питания'
+        : state.onBattery
+          ? `от батареи · ${supplyShort(device)}`
+          : supplyShort(device);
+  const toggle = (e: KonvaPointerEvent) => {
+    e.cancelBubble = true;
+    const on = device.properties.power_on !== false;
+    dispatch(updateDeviceProperty({ id: device.id, property: 'power_on', value: !on }));
+    dispatch(showToast({ message: `${tag ?? device.model}: питание ${on ? 'выключено' : 'включено'}`, severity: 'info' }));
+  };
+  const fy = height - FOOTER_H;
+  const bx = width - 16;
+  const by = fy + FOOTER_H / 2;
 
   return (
     <Group
@@ -266,6 +317,40 @@ const DeviceNode: React.FC<DeviceNodeProps> = ({ device, tag }) => {
         wrap="none"
         listening={false}
       />
+      {footer && (
+        <>
+          <Rect y={fy} width={width} height={FOOTER_H} fill={palette.footerFill} cornerRadius={[0, 0, 8, 8]} listening={false} />
+          <Line points={[0, fy, width, fy]} stroke={palette.nodeStroke} strokeWidth={1} listening={false} />
+          <Text
+            text={footerText}
+            x={socket ? 28 : 10}
+            y={fy + 6}
+            width={width - (socket ? 28 : 10) - 32}
+            fontSize={10}
+            fill={state && !state.powered ? stateColor : palette.subtitle}
+            ellipsis
+            wrap="none"
+            listening={false}
+          />
+          {/* Выключатель: зелёный — работает, красный — нет питания, серый — выключено */}
+          <Group
+            x={bx}
+            y={by}
+            {...(interactive && switchable
+              ? {
+                  onClick: toggle,
+                  onTap: toggle,
+                  onMouseEnter: (e: KonvaPointerEvent) => setCursor(e, 'pointer'),
+                  onMouseLeave: (e: KonvaPointerEvent) => setCursor(e, 'default'),
+                }
+              : { listening: false })}
+          >
+            <Circle radius={8} fill={switchable ? palette.headerFill : 'transparent'} stroke={stateColor} strokeWidth={1.5} />
+            <Arc innerRadius={3.6} outerRadius={4.8} angle={290} rotation={-55} fill={stateColor} listening={false} />
+            <Line points={[0, -5.5, 0, -0.5]} stroke={stateColor} strokeWidth={1.4} lineCap="round" listening={false} />
+          </Group>
+        </>
+      )}
       {slots.map(renderSlot)}
     </Group>
   );

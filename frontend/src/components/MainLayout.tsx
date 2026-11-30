@@ -34,6 +34,7 @@ import ImageIcon from '@mui/icons-material/Image';
 import PrintIcon from '@mui/icons-material/Print';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import CableIcon from '@mui/icons-material/Cable';
+import ElectricalServicesIcon from '@mui/icons-material/ElectricalServices';
 import CheckIcon from '@mui/icons-material/Check';
 import LibraryBooksIcon from '@mui/icons-material/LibraryBooks';
 import TuneIcon from '@mui/icons-material/Tune';
@@ -64,6 +65,7 @@ import {
   requestFit,
   toggleSnapToGrid,
   toggleCableLabels,
+  togglePowerCables,
   showToast,
   clearToast,
 } from '../features/canvasSlice';
@@ -71,6 +73,7 @@ import { computeAutoLayout } from '../features/autoLayout';
 import {
   bomCsv,
   cableScheduleCsv,
+  powerCsv,
   dateStamp,
   documentationHtml,
   downloadDataUrl,
@@ -144,6 +147,7 @@ const MainLayout: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const snapToGrid = useAppSelector((s) => s.canvas.snapToGrid);
   const showCableLabels = useAppSelector((s) => s.canvas.showCableLabels);
+  const showPowerCables = useAppSelector((s) => s.canvas.showPowerCables);
   const [menu, setMenu] = useState<{ name: MenuName; anchor: HTMLElement } | null>(null);
   const [layoutRunning, setLayoutRunning] = useState(false);
   const [drawingsOpen, setDrawingsOpen] = useState(false);
@@ -217,7 +221,7 @@ const MainLayout: React.FC = () => {
     }
   };
 
-  const startExport = (kind: 'png' | 'print' | 'bom' | 'cables') => {
+  const startExport = (kind: 'png' | 'print' | 'bom' | 'cables' | 'power') => {
     closeMenu();
     if (devices.length === 0) {
       dispatch(showToast({ message: 'Схема пуста — экспортировать нечего', severity: 'info' }));
@@ -229,6 +233,10 @@ const MainLayout: React.FC = () => {
     }
     if (kind === 'cables') {
       downloadFile(`av-tracer-cables-${dateStamp()}.csv`, cableScheduleCsv(devices, connections, rooms));
+      return;
+    }
+    if (kind === 'power') {
+      downloadFile(`av-tracer-power-${dateStamp()}.csv`, powerCsv({ devices, connections, rooms, racks }));
       return;
     }
     // Окно для печати открываем сразу по клику, иначе браузер заблокирует всплывающее окно
@@ -605,6 +613,10 @@ const MainLayout: React.FC = () => {
           <ListItemIcon>{showCableLabels && <CheckIcon fontSize="small" />}</ListItemIcon>
           <ListItemText primary="Подписи кабелей" secondary="маркировка и длина" />
         </MenuItem>
+        <MenuItem onClick={() => dispatch(togglePowerCables())}>
+          <ListItemIcon>{showPowerCables && <CheckIcon fontSize="small" />}</ListItemIcon>
+          <ListItemText primary="Кабели питания" secondary="входы питания видны всегда" />
+        </MenuItem>
       </Menu>
 
       <Menu anchorEl={menu?.anchor} open={menu?.name === 'export'} onClose={closeMenu}>
@@ -649,6 +661,12 @@ const MainLayout: React.FC = () => {
           </ListItemIcon>
           <ListItemText primary="Кабельный журнал (CSV)" />
         </MenuItem>
+        <MenuItem onClick={() => startExport('power')}>
+          <ListItemIcon>
+            <ElectricalServicesIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText primary="Электропитание (CSV)" secondary="потребление, ток и тепловыделение по устройствам" />
+        </MenuItem>
       </Menu>
 
       <DrawingExportDialog open={drawingsOpen} onClose={() => setDrawingsOpen(false)} />
@@ -668,6 +686,7 @@ const MainLayout: React.FC = () => {
           connections={connections}
           rooms={rooms}
           showCableLabels={showCableLabels}
+          showPowerCables={showPowerCables}
           onRendered={finishExport}
         />
       )}

@@ -42,6 +42,10 @@ import Dashboard from '@mui/icons-material/Dashboard';
 import Highlight from '@mui/icons-material/Highlight';
 import CallSplit from '@mui/icons-material/CallSplit';
 import Wifi from '@mui/icons-material/Wifi';
+import ElectricalServices from '@mui/icons-material/ElectricalServices';
+import BatteryChargingFull from '@mui/icons-material/BatteryChargingFull';
+import PowerSettingsNew from '@mui/icons-material/PowerSettingsNew';
+import PowerInput from '@mui/icons-material/PowerInput';
 
 const ICONS: Record<string, SvgIconComponent> = {
   microphone: Mic,
@@ -76,6 +80,10 @@ const ICONS: Record<string, SvgIconComponent> = {
   controller: DeveloperBoard,
   wireless_ap: Wifi,
   touch_panel: TabletMac,
+  pdu: ElectricalServices,
+  power_sequencer: PowerSettingsNew,
+  ups: BatteryChargingFull,
+  poe_injector: PowerInput,
 };
 const DEFAULT_ICON = SettingsInputComponent;
 

@@ -68,14 +68,21 @@ test('шкафы: добавить шкаф, поставить оборудов
   // Шкаф сохраняется в проекте
   await expect.poll(async () => (await autosave(page)).racks?.map((r: { name: string }) => r.name)).toEqual(['ШТ-1']);
   const saved = await autosave(page);
-  expect(saved.schemaVersion).toBe(5);
+  expect(saved.schemaVersion).toBe(6);
   expect(saved.devices.find((d: { tag: string }) => d.tag === 'ENC-01').rack).toEqual({ rack: saved.racks[0].id, u: 12 });
 
   // Чертёж: схема расположения оборудования
   await page.getByRole('button', { name: 'Экспорт' }).click();
   await page.getByText('Чертежи (ГОСТ СПДС)…').click();
   const drawings = page.getByRole('dialog', { name: 'Чертежи (ГОСТ СПДС)' });
-  for (const title of ['Схема структурная', 'Схема функциональная', 'Схема соединений', 'Кабельный журнал', 'Спецификация оборудования (ГОСТ 21.110)']) {
+  for (const title of [
+    'Схема структурная',
+    'Схема функциональная',
+    'Схема соединений',
+    'Кабельный журнал',
+    'Таблица электрических нагрузок',
+    'Спецификация оборудования (ГОСТ 21.110)',
+  ]) {
     await drawings.getByLabel(title).uncheck();
   }
   await expect(drawings.getByLabel('Схема расположения оборудования в шкафах')).toBeChecked();

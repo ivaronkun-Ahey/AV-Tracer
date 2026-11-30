@@ -68,7 +68,8 @@ export function portDomains(device: Device, port: Port): Set<Domain> {
     case 'network':
       // Коммутатор передаёт любые потоки; LAN-порт оконечного устройства — управление;
       // направленный сетевой порт (кодер/декодер AV-over-IP, IP-камера) — видео.
-      if (device.type === 'network_switch') return new Set(['audio', 'video']);
+      // PoE-инжектор — в разрыве кабеля: данные проходит насквозь, как коммутатор
+      if (device.type === 'network_switch' || device.type === 'poe_injector') return new Set(['audio', 'video']);
       if (port.direction === 'bidirectional') return new Set();
       return new Set(['video']);
     default:
@@ -144,6 +145,10 @@ export function transfer(device: Device, entry: string | null, domain: Domain): 
     return { exits: allow(same.length > 0 ? same : device.ports) };
   }
   if (mode === 'select') {
+    // Выбирается видеовход; отдельные аудиовходы (микрофоны у видеомикшера) идут на выход всегда
+    const entryPort = device.ports.find((p) => p.id === entry);
+    const hasVideoInputs = inputsOf(device).some((p) => portDomains(device, p).has('video'));
+    if (entryPort && hasVideoInputs && !portDomains(device, entryPort).has('video')) return { exits: allow(device.ports) };
     const inputs = inputsOf(device);
     const index = inputs.findIndex((p) => p.id === entry) + 1;
     if (index === 0) return { exits: allow(device.ports) };
@@ -218,11 +223,18 @@ export interface TraceResult {
  * (защита от петель), но разные ветви могут проходить через одно устройство —
  * например, каналы L и R через один усилитель.
  */
+/**
+ * Устройство, которое не пропускает сигнал из-за питания (выключено или без
+ * питания): пояснение для тракта, null — работает.
+ */
+export type PowerGate = (deviceId: string) => string | null;
+
 export function tracePaths(
   sourceId: string,
   domain: Domain,
   devices: Record<string, Device>,
-  edges: Record<string, Edge[]>
+  edges: Record<string, Edge[]>,
+  powerGate: PowerGate = () => null
 ): TraceResult {
   const paths: TracedPath[] = [];
   let steps = 0;
@@ -235,6 +247,12 @@ export function tracePaths(
     }
     const node = path[path.length - 1];
     const device = devices[node];
+    // Сигнал дошёл до входа обесточенного устройства, но дальше не идёт
+    const off = path.length > 1 ? powerGate(node) : null;
+    if (off) {
+      paths.push({ devices: path, entries, note: off, blockedAt: node });
+      return;
+    }
     const { exits, note } = transfer(device, entries[entries.length - 1], domain);
     let extended = false;
     for (const edge of edges[node] ?? []) {
@@ -264,7 +282,8 @@ export function reachable(
   sourceId: string,
   domain: Domain,
   devices: Record<string, Device>,
-  edges: Record<string, Edge[]>
+  edges: Record<string, Edge[]>,
+  powerGate: PowerGate = () => null
 ): Set<string> {
   const seen = new Set<string>();
   const found = new Set<string>();
@@ -274,6 +293,7 @@ export function reachable(
     const key = `${node}\u0000${entry ?? ''}`;
     if (seen.has(key)) continue;
     seen.add(key);
+    if (node !== sourceId && powerGate(node)) continue;
     const { exits } = transfer(devices[node], entry, domain);
     for (const edge of edges[node] ?? []) {
       if (edge.to === sourceId || !exits(edge.fromPort)) continue;

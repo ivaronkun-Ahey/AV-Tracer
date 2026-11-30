@@ -12,11 +12,22 @@ export const SIGNAL_TYPES = [
   'line_100v',
   /** DMX512 — управление светом (пульт → приборы по цепочке). */
   'dmx',
+  /** Электропитание от сети ~230 В: вход питания устройства, розетки блока розеток и ИБП. */
+  'mains',
 ] as const;
-/** terminal — клеммы трансляционной линии (винтовые или Phoenix). */
-export const CABLE_TYPES = ['xlr', 'trs', 'speakon', 'hdmi', 'sdi', 'cat6', 'rca', 'bnc', 'usb', 'terminal'] as const;
+/** terminal — клеммы трансляционной линии (винтовые или Phoenix); power — сетевой кабель питания. */
+export const CABLE_TYPES = ['xlr', 'trs', 'speakon', 'hdmi', 'sdi', 'cat6', 'rca', 'bnc', 'usb', 'terminal', 'power'] as const;
 export const PORT_DIRECTIONS = ['input', 'output', 'bidirectional'] as const;
-export const DEVICE_CATEGORIES = ['audio', 'video', 'network', 'control'] as const;
+export const DEVICE_CATEGORIES = ['audio', 'video', 'network', 'control', 'power'] as const;
+/**
+ * Откуда устройство берёт питание: mains — сеть ~230 В (встроенный блок питания),
+ * adapter — внешний блок питания (вилка в ту же сеть), poe — по кабелю Ethernet,
+ * phantom — фантомное +48 В от входа микшера, usb — от компьютера по USB,
+ * poh — по кабелю HDBaseT от передатчика, battery — только батарея.
+ */
+export const POWER_SUPPLIES = ['mains', 'adapter', 'poe', 'phantom', 'usb', 'poh', 'battery'] as const;
+/** Классы PoE: af — PoE (802.3af), at — PoE+ (802.3at), bt3/bt4 — PoE++ (802.3bt, тип 3 и 4). */
+export const POE_CLASSES = ['af', 'at', 'bt3', 'bt4'] as const;
 /**
  * Как сигнал проходит через устройство: all — с любого входа на все выходы
  * (микшер, DSP); channel — вход на выход того же канала (усилитель L→L);
@@ -30,6 +41,23 @@ export type CableType = (typeof CABLE_TYPES)[number];
 export type PortDirection = (typeof PORT_DIRECTIONS)[number];
 export type DeviceCategory = (typeof DEVICE_CATEGORIES)[number];
 export type RoutingMode = (typeof ROUTING_MODES)[number];
+export type PowerSupply = (typeof POWER_SUPPLIES)[number];
+export type PoeClass = (typeof POE_CLASSES)[number];
+
+/**
+ * Питание карточки каталога. watts — типичное потребление (у усилителей и
+ * активных АС — при 1/8 мощности, как принято в документации), watts_max —
+ * наибольшее. alt — второй способ питания (например, PoE или блок питания):
+ * выбирается в свойствах устройства. battery — работает и без сети (ноутбук).
+ */
+export interface PowerSpec {
+  supply: PowerSupply;
+  watts: number;
+  watts_max?: number;
+  alt?: PowerSupply;
+  poe_class?: PoeClass;
+  battery?: boolean;
+}
 
 /** Значение параметра устройства: число, флаг, строка или список. */
 export type PropValue = string | number | boolean | null | Array<string | number>;
@@ -117,6 +145,8 @@ export interface EquipmentTemplate {
   default_properties: PropMap;
   specs?: PropMap;
   routing?: RoutingMode;
+  /** Питание; нет поля — устройству питание не нужно (динамический микрофон, пассивная АС). */
+  power?: PowerSpec;
   /** Откуда и когда сверены данные с производителем; нет поля — данные не сверены. */
   source?: { url: string; verified: string; notes?: string };
 }

@@ -1,5 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import { portSlots, portAnchor, routeCable, roundedPath, labelPoint, nodeSize, freeSpot, HEADER_H, ROW_H, NODE_W } from './deviceGeometry';
+import {
+  portSlots,
+  portAnchor,
+  routeCable,
+  roundedPath,
+  labelPoint,
+  nodeSize,
+  freeSpot,
+  hasFooter,
+  HEADER_H,
+  ROW_H,
+  NODE_W,
+  FOOTER_H,
+  POWER_PORT_X,
+} from './deviceGeometry';
 import { createDevice, findEquipment } from '../data/equipment';
 
 const make = (eq: string, id: string, x = 0, y = 0) => createDevice(findEquipment(eq)!, id, { x, y });
@@ -9,13 +23,44 @@ describe('порты слева/справа', () => {
     const mixer = make('allen-heath-sq5', 'mix');
     const slots = portSlots(mixer);
     expect(slots.filter((s) => s.side === 'left')).toHaveLength(16);
-    expect(slots.filter((s) => s.side === 'right')).toHaveLength(12);
+    // 12 аудиовыходов, USB и сетевой порт
+    expect(slots.filter((s) => s.side === 'right')).toHaveLength(14);
     expect(slots.find((s) => s.port.id === 'xlr_in_3')).toMatchObject({ side: 'left', row: 2 });
-    expect(nodeSize(mixer).height).toBe(HEADER_H + 16 * ROW_H + 6);
+    // Внизу — полоса питания со входом ~230 В
+    expect(nodeSize(mixer).height).toBe(HEADER_H + 16 * ROW_H + 6 + FOOTER_H);
+  });
+
+  it('вход питания — отдельно, на нижней кромке у левого края', () => {
+    const amp = make('crown-xls2502', 'amp', 100, 200);
+    const slot = portSlots(amp).find((s) => s.port.id === 'pwr_in');
+    expect(slot).toMatchObject({ side: 'bottom' });
+    const { height } = nodeSize(amp);
+    expect(portAnchor(amp, 'pwr_in')).toEqual({ x: 100 + POWER_PORT_X, y: 200 + height, side: 'bottom' });
+    // У пассивного устройства питания нет — и полосы тоже
+    const mic = make('shure-sm58', 'mic');
+    expect(hasFooter(mic)).toBe(false);
+    expect(nodeSize(mic).height).toBe(HEADER_H + ROW_H + 6);
+    // PoE-устройство: полоса есть (способ питания и потребление), гнезда питания нет
+    const panel = make('crestron-tsw770', 'tp');
+    expect(hasFooter(panel)).toBe(true);
+    expect(portSlots(panel).some((s) => s.side === 'bottom')).toBe(false);
+  });
+
+  it('кабель питания подходит ко входу снизу, только по горизонтали и вертикали', () => {
+    const pdu = make('generic-pdu-8', 'pdu', 0, 0);
+    const amp = make('crown-xls2502', 'amp', 400, 0);
+    const a = portAnchor(pdu, 'pwr_out_1')!;
+    const b = portAnchor(amp, 'pwr_in')!;
+    const pts = routeCable(a, b);
+    for (let i = 1; i < pts.length; i++) expect(pts[i].x === pts[i - 1].x || pts[i].y === pts[i - 1].y).toBe(true);
+    expect(pts[pts.length - 1]).toEqual({ x: b.x, y: b.y });
+    // Последний участок — снизу вверх
+    expect(pts[pts.length - 2].x).toBe(b.x);
+    expect(pts[pts.length - 2].y).toBeGreaterThan(b.y);
   });
 
   it('у коммутатора Ethernet-порты делятся пополам и рисуются по одному разу', () => {
-    const slots = portSlots(make('cisco-sg350', 'sw'));
+    const slots = portSlots(make('cisco-sg350', 'sw')).filter((s) => s.side !== 'bottom');
     expect(slots).toHaveLength(24);
     expect(slots.filter((s) => s.side === 'left')).toHaveLength(12);
   });
@@ -36,7 +81,7 @@ describe('порты слева/справа', () => {
   });
 
   it('LAN-порт медиаплеера — справа, рядом с выходами', () => {
-    const slots = portSlots(make('brightsign-xt1144', 'mp'));
+    const slots = portSlots(make('brightsign-xt1144', 'mp')).filter((s) => s.side !== 'bottom');
     expect(slots.every((s) => s.side === 'right')).toBe(true);
   });
 

@@ -1,9 +1,12 @@
 import { Connection, Device, ProjectDoc, SignalType } from '../types/device.types';
 import { deviceTypeLabel, portLabel } from '../data/labels';
 import { deviceTags } from '../data/deviceTags';
+import { supplyShort } from '../sim/power';
 import {
   Anchor,
+  FOOTER_H,
   HEADER_H,
+  hasFooter,
   PORT_R,
   ROOM_PAD,
   ROOM_PAD_TOP,
@@ -88,11 +91,20 @@ export function connectionScheme({ devices, connections, rooms }: ProjectDoc): S
     prims.push(text(x + 8, y + 15, `${deviceTypeLabel(d.type)} · ${d.manufacturer}`, 9, { maxWidth: width - 74 }));
     prims.push(text(x + width - 8, y + 15, tags[d.id] ?? '', 10, { align: 'right', bold: true, maxWidth: 60 }));
     prims.push(text(x + 8, y + 33, d.model, 12, { bold: true, maxWidth: width - 16 }));
-    for (const slot of portSlots(d, connections)) {
+    const slots = portSlots(d, connections);
+    if (hasFooter(d)) {
+      const fy = y + height - FOOTER_H;
+      prims.push({ kind: 'path', points: [{ x, y: fy }, { x: x + width, y: fy }], weight: 'thin' });
+      const power = supplyShort(d);
+      const socket = slots.some((s) => s.side === 'bottom');
+      if (power) prims.push(text(x + (socket ? 28 : 8), fy + FOOTER_H / 2 + 3.5, power, 9, { maxWidth: width - 36 }));
+    }
+    for (const slot of slots) {
       const o = slotOffset(slot);
       const px = x + o.x;
       const py = y + o.y;
       prims.push({ kind: 'circle', x: px, y: py, r: PORT_R * 0.8, weight: 'thin', fill: '#ffffff' });
+      if (slot.side === 'bottom') continue;
       const left = slot.side === 'left';
       prims.push(
         text(left ? px + 9 : px - 9, py + 4.5, portLabel(slot.port), 9, {
@@ -135,6 +147,8 @@ const SIGNAL_GROUP: Record<SignalType, SignalGroup> = {
   network: 'data',
   control: 'data',
   usb: 'data',
+  // Кабели питания на структурную и функциональную схемы не выносятся (withoutPower)
+  mains: 'data',
 };
 
 export const GROUP_STYLE: Record<SignalGroup, { style: LineStyle; name: string }> = {
@@ -155,7 +169,24 @@ const SIGNAL_SHORT: Record<SignalType, string> = {
   network: 'Ethernet',
   control: 'Упр.',
   usb: 'USB',
+  mains: '~230 В',
 };
+
+/**
+ * Схема без электропитания: без кабелей питания и без распределителей
+ * (блоки розеток, ИБП) — для структурной и функциональной схем, где показан
+ * тракт сигнала. Питание — на схеме соединений и в таблице нагрузок.
+ */
+export function withoutPower(doc: ProjectDoc): ProjectDoc {
+  const devices = doc.devices.filter((d) => d.category !== 'power');
+  const kept = new Set(devices.map((d) => d.id));
+  const byId = Object.fromEntries(devices.map((d) => [d.id, d]));
+  const isMains = (deviceId: string, portId: string) => byId[deviceId]?.ports.find((p) => p.id === portId)?.signal_type === 'mains';
+  const connections = doc.connections.filter(
+    (c) => kept.has(c.from.device) && kept.has(c.to.device) && c.cable_type !== 'power' && !isMains(c.from.device, c.from.port)
+  );
+  return { ...doc, devices, connections };
+}
 
 const signalOf = (devices: Record<string, Device>, c: Connection): SignalType | undefined =>
   devices[c.from.device]?.ports.find((p) => p.id === c.from.port)?.signal_type;

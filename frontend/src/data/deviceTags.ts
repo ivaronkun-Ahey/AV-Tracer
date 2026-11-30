@@ -34,6 +34,10 @@ const TAG_PREFIX: Record<string, string> = {
   controller: 'CTRL',
   wireless_ap: 'AP',
   touch_panel: 'TP',
+  pdu: 'PDU',
+  power_sequencer: 'SEQ',
+  ups: 'UPS',
+  poe_injector: 'INJ',
 };
 
 export function tagPrefix(type: string): string {

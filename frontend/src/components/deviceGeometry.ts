@@ -2,23 +2,38 @@ import { Connection, Device, Port } from '../types/device.types';
 
 // Схема рисуется слева направо, как принято в AV-документации:
 // входы — на левой кромке устройства, выходы — на правой, у каждого порта подпись.
+// Питание — отдельно, в полосе внизу устройства: вход питания на нижней кромке,
+// рядом — способ питания и потребление, справа — выключатель.
 
 export const NODE_W = 210;
 export const HEADER_H = 40;
 export const ROW_H = 20;
 export const BODY_PAD = 6;
 export const PORT_R = 5;
+/** Полоса питания внизу устройства. */
+export const FOOTER_H = 22;
+/** Вход питания на нижней кромке — у левого края. */
+export const POWER_PORT_X = 16;
 /** Шаг сетки холста. Порты стоят на y ≡ 10 (mod 20): у выровненных устройств кабели прямые. */
 export const GRID = 20;
 /** Длина прямого участка кабеля у разъёма. */
 const STUB = 16;
 
-export type PortSide = 'left' | 'right';
+export type PortSide = 'left' | 'right' | 'bottom';
 
 export interface PortSlot {
   port: Port;
   side: PortSide;
+  /** Строка порта на боковой кромке; у входа питания (снизу) — число строк устройства. */
   row: number;
+}
+
+/** Вход питания рисуется на нижней кромке, отдельно от сигнальных портов. */
+export const isBottomPort = (p: Port) => p.signal_type === 'mains' && p.direction === 'input';
+
+/** Есть ли у устройства полоса питания (вход питания или иной способ питания). */
+export function hasFooter(device: Device): boolean {
+  return typeof device.specs?.power_supply === 'string' || device.ports.some(isBottomPort);
 }
 
 export interface Anchor {
@@ -41,31 +56,40 @@ export function portSlots(device: Device, connections: Connection[] = []): PortS
     if (connections.some((c) => c.from.device === device.id && c.from.port === p.id)) return 'right';
     return null;
   };
-  const sides = device.ports.map(sideOf);
-  const onlyBidirectional = device.ports.every((p) => p.direction === 'bidirectional');
+  const sidePorts = device.ports.filter((p) => !isBottomPort(p));
+  const bottom = device.ports.filter(isBottomPort);
+  const sides = sidePorts.map(sideOf);
+  const onlyBidirectional = sidePorts.every((p) => p.direction === 'bidirectional');
   let leftCount = sides.filter((x) => x === 'left').length;
-  const leftShare = Math.ceil(device.ports.length / 2);
+  const leftShare = Math.ceil(sidePorts.length / 2);
   const left: Port[] = [];
   const right: Port[] = [];
-  device.ports.forEach((p, i) => {
+  sidePorts.forEach((p, i) => {
     let side = sides[i];
     if (!side) side = onlyBidirectional && leftCount++ < leftShare ? 'left' : 'right';
     (side === 'left' ? left : right).push(p);
   });
+  const rows = Math.max(1, left.length, right.length);
   return [
     ...left.map((port, row) => ({ port, side: 'left' as const, row })),
     ...right.map((port, row) => ({ port, side: 'right' as const, row })),
+    ...bottom.slice(0, 1).map((port) => ({ port, side: 'bottom' as const, row: rows })),
   ];
 }
 
+/** Число строк портов на боковых кромках. */
+function sideRows(slots: PortSlot[]): number {
+  return Math.max(1, ...slots.filter((s) => s.side !== 'bottom').map((s) => s.row + 1));
+}
+
 export function nodeSize(device: Device, connections: Connection[] = []): { width: number; height: number } {
-  const slots = portSlots(device, connections);
-  const rows = Math.max(1, ...slots.map((s) => s.row + 1));
-  return { width: NODE_W, height: HEADER_H + rows * ROW_H + BODY_PAD };
+  const rows = sideRows(portSlots(device, connections));
+  return { width: NODE_W, height: HEADER_H + rows * ROW_H + BODY_PAD + (hasFooter(device) ? FOOTER_H : 0) };
 }
 
 /** Координата центра порта относительно левого верхнего угла устройства. */
 export function slotOffset(slot: PortSlot): { x: number; y: number } {
+  if (slot.side === 'bottom') return { x: POWER_PORT_X, y: HEADER_H + slot.row * ROW_H + BODY_PAD + FOOTER_H };
   return { x: slot.side === 'left' ? 0 : NODE_W, y: HEADER_H + slot.row * ROW_H + ROW_H / 2 };
 }
 
@@ -115,6 +139,8 @@ function simplify(points: Pt[]): Pt[] {
  * belowY — нижняя граница устройств для обхода, когда кабель идёт «назад».
  */
 export function routeCable(a: Anchor, b: Anchor, lane = 0, belowY = Math.max(a.y, b.y)): Pt[] {
+  if (b.side === 'bottom') return routeToBottom(a, b, lane);
+  if (a.side === 'bottom') return routeToBottom(b, a, lane).reverse();
   const d1 = a.side === 'right' ? 1 : -1;
   const d2 = b.side === 'right' ? 1 : -1;
   const s1 = { x: a.x + d1 * STUB, y: a.y };
@@ -144,6 +170,18 @@ export function routeCable(a: Anchor, b: Anchor, lane = 0, belowY = Math.max(a.y
     ];
   }
   return simplify([{ x: a.x, y: a.y }, s1, ...middle, s2, { x: b.x, y: b.y }]);
+}
+
+/**
+ * Кабель питания ко входу на нижней кромке: от разъёма источника вбок, затем
+ * вертикально и горизонтально под устройство и снизу вверх в гнездо.
+ */
+function routeToBottom(a: Anchor, b: Anchor, lane: number): Pt[] {
+  const d1 = a.side === 'left' ? -1 : 1;
+  const s1 = a.side === 'bottom' ? { x: a.x, y: a.y + STUB } : { x: a.x + d1 * STUB, y: a.y };
+  const s2 = { x: b.x, y: b.y + STUB + Math.abs(lane) / 2 };
+  const vx = s1.x + d1 * Math.abs(lane);
+  return simplify([{ x: a.x, y: a.y }, s1, { x: vx, y: s1.y }, { x: vx, y: s2.y }, s2, { x: b.x, y: b.y }]);
 }
 
 /** SVG-путь по ломаной со скруглёнными углами. */
@@ -280,6 +318,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   video: '#00B8D4',
   network: '#00C853',
   control: '#9C27B0',
+  power: '#E53935',
 };
 
 export function categoryColor(category: string): string {
@@ -298,6 +337,7 @@ const SIGNAL_COLORS: Record<string, string> = {
   network: '#00C853',
   control: '#9C27B0',
   usb: '#E91E63',
+  mains: '#E53935',
 };
 
 export function signalColor(signalType: string): string {

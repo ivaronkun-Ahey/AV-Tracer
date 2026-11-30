@@ -8,12 +8,15 @@ import ConnectionLine from './ConnectionLine';
 import { CanvasRenderContext, LIGHT_PALETTE } from './canvasTheme';
 import { diagramBounds } from './deviceGeometry';
 import { deviceTags } from '../data/deviceTags';
+import { analyzePower, isPowerConnection } from '../sim/power';
 
 interface ExportStageProps {
   devices: Device[];
   connections: Connection[];
   rooms: Room[];
   showCableLabels: boolean;
+  /** Кабели питания — как на холсте (меню «Вид»). */
+  showPowerCables?: boolean;
   onRendered: (dataUrl: string) => void;
 }
 
@@ -25,14 +28,16 @@ const FOOTER = 28;
  * выделений и подсказок, обрезанная по габаритам схемы. Отрисовывается один раз
  * и возвращает PNG в onRendered.
  */
-const ExportStage: React.FC<ExportStageProps> = ({ devices, connections, rooms, showCableLabels, onRendered }) => {
+const ExportStage: React.FC<ExportStageProps> = ({ devices, connections, rooms, showCableLabels, showPowerCables = true, onRendered }) => {
   const stageRef = useRef<Konva.Stage>(null);
   const bounds = diagramBounds(devices, connections) ?? { x: 0, y: 0, width: 400, height: 200 };
   // Запас снизу — для кабелей, которые обходят устройства
   const width = bounds.width + PAD * 2;
   const height = bounds.height + PAD * 2 + FOOTER + 40;
   const tags = useMemo(() => deviceTags(devices), [devices]);
-  const context = useMemo(() => ({ palette: LIGHT_PALETTE, interactive: false, showCableLabels }), [showCableLabels]);
+  const power = useMemo(() => analyzePower(devices, connections), [devices, connections]);
+  const byId = useMemo(() => Object.fromEntries(devices.map((d) => [d.id, d])), [devices]);
+  const context = useMemo(() => ({ palette: LIGHT_PALETTE, interactive: false, showCableLabels, power }), [showCableLabels, power]);
   const onRenderedRef = useRef(onRendered);
   onRenderedRef.current = onRendered;
 
@@ -66,9 +71,11 @@ const ExportStage: React.FC<ExportStageProps> = ({ devices, connections, rooms, 
             {rooms.map((r) => (
               <RoomFrame key={r.id} room={r} devices={devices} connections={connections} />
             ))}
-            {connections.map((c) => (
-              <ConnectionLine key={c.id} connection={c} devices={devices} />
-            ))}
+            {connections
+              .filter((c) => showPowerCables || !isPowerConnection(byId, c))
+              .map((c) => (
+                <ConnectionLine key={c.id} connection={c} devices={devices} />
+              ))}
             {devices.map((d) => (
               <DeviceNode key={d.id} device={d} tag={tags[d.id]} />
             ))}

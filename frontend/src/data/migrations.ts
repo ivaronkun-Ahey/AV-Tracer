@@ -1,11 +1,14 @@
 import { Connection, Device } from '../types/device.types';
-import { findEquipment } from './equipment';
+import { findEquipment, getAllEquipment } from './equipment';
+
+const findEquipmentByModel = (manufacturer: string, model: string) =>
+  getAllEquipment().find((e) => e.manufacturer === manufacturer && e.model === model);
 
 /**
  * Версия формата файла проекта. Файл без поля schemaVersion — версия 1
  * (всё, что сохранялось до появления миграций).
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export interface MigrationResult {
   devices: Device[];
@@ -86,10 +89,30 @@ function v1to2(devices: Device[], notes: string[]): Device[] {
  * проект открывается без изменений.
  */
 
+/*
+ * 5 → 6: электропитание. У устройств появляются вход питания (порт pwr_in),
+ * выключатель (power_on), потребление и способ питания — их добавляет
+ * withTemplateDefaults по карточке каталога при открытии любого проекта.
+ * Без кабелей питания устройство питается от розетки своего помещения, поэтому
+ * схема работает как раньше; новое — проверка PoE: устройства с питанием по
+ * сети работают только от коммутатора (или инжектора) с PoE нужного класса.
+ */
+function v5to6(devices: Device[], notes: string[]) {
+  const poe = devices.filter((d) => {
+    const tpl = findEquipmentByModel(d.manufacturer, d.model);
+    return tpl?.power?.supply === 'poe';
+  });
+  notes.push(
+    'добавлено электропитание: входы питания, выключатели и потребление устройств; без кабелей питания устройства питаются от розеток помещения' +
+      (poe.length > 0 ? `; устройства с питанием PoE (${poe.length}) работают только от коммутатора или инжектора с PoE` : '')
+  );
+}
+
 /** Приводит проект версии `from` к текущей версии формата. */
 export function migrateProject(from: number, devices: Device[], connections: Connection[]): MigrationResult {
   const notes: string[] = [];
   let ds = devices;
   if (from < 2) ds = v1to2(ds, notes);
+  if (from < 6 && devices.length > 0) v5to6(ds, notes);
   return { devices: ds, connections, notes };
 }

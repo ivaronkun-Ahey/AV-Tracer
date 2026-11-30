@@ -15,7 +15,7 @@ test('учебное задание: проверка, исправление в
   // Своя схема до учебного режима
   await page.getByRole('button', { name: 'Примеры' }).click();
   await page.getByText('Видео по сети').click();
-  await expect(page.getByText('Устройств: 4')).toBeVisible();
+  await expect(page.getByText('Устройств: 5')).toBeVisible();
 
   await page.getByRole('button', { name: 'Учёба' }).click();
   await page.getByText('Неисправность: слишком тихо').click();
@@ -46,14 +46,14 @@ test('учебное задание: проверка, исправление в
 
   // Выход — возвращается своя схема
   await panel.getByRole('button', { name: 'Выйти из задания' }).click();
-  await expect(page.getByText('Устройств: 4')).toBeVisible();
+  await expect(page.getByText('Устройств: 5')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Учебное задание' })).toHaveCount(0);
   // Автосохранение отложено (до 0,4 с) — ждём, пока в нём появится своя схема
-  await expect.poll(async () => (await autosave(page)).devices?.length).toBe(4);
+  await expect.poll(async () => (await autosave(page)).devices?.length).toBe(5);
 
   // В списке задание отмечено пройденным
   await page.getByRole('button', { name: 'Учёба' }).click();
-  await expect(page.getByText('Пройдено: 1 из 17')).toBeVisible();
+  await expect(page.getByText('Пройдено: 1 из 18')).toBeVisible();
 });
 
 test('задание со своим оборудованием: библиотека показывает только его, можно открыть всё', async ({ page }) => {

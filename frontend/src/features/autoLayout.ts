@@ -73,6 +73,11 @@ export async function computeAutoLayout(devices: Device[], connections: Connecti
   const elk = new ELK();
 
   const knownPorts = new Set(devices.flatMap((d) => d.ports.map((p) => portKey(d.id, p.id))));
+  // Раскладка идёт по ходу сигнала: кабели питания её не определяют (блоки розеток и ИБП
+  // встают отдельно, а не в начало каждой цепочки)
+  const powerPorts = new Set(
+    devices.flatMap((d) => d.ports.filter((p) => p.signal_type === 'mains').map((p) => portKey(d.id, p.id)))
+  );
   const graph: ElkNode = {
     id: 'root',
     layoutOptions: {
@@ -100,13 +105,14 @@ export async function computeAutoLayout(devices: Device[], connections: Connecti
             y: o.y,
             width: 0,
             height: 0,
-            layoutOptions: { 'elk.port.side': slot.side === 'left' ? 'WEST' : 'EAST' },
+            layoutOptions: { 'elk.port.side': slot.side === 'left' ? 'WEST' : slot.side === 'right' ? 'EAST' : 'SOUTH' },
           };
         }),
       };
     }),
     edges: connections
       .filter((c) => knownPorts.has(portKey(c.from.device, c.from.port)) && knownPorts.has(portKey(c.to.device, c.to.port)))
+      .filter((c) => !powerPorts.has(portKey(c.from.device, c.from.port)) && !powerPorts.has(portKey(c.to.device, c.to.port)))
       .map((c) => ({
         id: c.id,
         sources: [portKey(c.from.device, c.from.port)],

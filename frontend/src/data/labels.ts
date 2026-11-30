@@ -34,6 +34,10 @@ export const DEVICE_TYPE_LABELS: Record<string, string> = {
   dsp: 'Аудиопроцессор (DSP)',
   wireless_ap: 'Точка доступа Wi-Fi',
   touch_panel: 'Сенсорная панель',
+  pdu: 'Блок розеток (PDU)',
+  power_sequencer: 'Секвенсор питания',
+  ups: 'ИБП',
+  poe_injector: 'PoE-инжектор',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -41,6 +45,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   video: 'Видео',
   network: 'Сеть и управление',
   control: 'Управление',
+  power: 'Электропитание',
 };
 
 export const SUBCATEGORY_LABELS: Record<string, string> = {
@@ -67,6 +72,8 @@ export const SUBCATEGORY_LABELS: Record<string, string> = {
   'Touch Panels': 'Панели управления',
   'Public Address 100V': 'Трансляционная система 100 В',
   'Lighting (DMX)': 'Свет (DMX)',
+  'Power Distribution': 'Распределение питания',
+  PoE: 'PoE (питание по сети)',
 };
 
 export const SIGNAL_LABELS: Record<SignalType, string> = {
@@ -81,6 +88,7 @@ export const SIGNAL_LABELS: Record<SignalType, string> = {
   network: 'Сеть',
   control: 'Управление',
   usb: 'USB',
+  mains: 'Питание ~230 В',
 };
 
 export const DIRECTION_LABELS: Record<string, string> = {
@@ -169,6 +177,16 @@ export const PROPERTY_LABELS: Record<string, string> = {
   wifi_standard: 'Стандарт Wi-Fi',
   max_clients: 'Макс. клиентов',
   requires_poe: 'Питание PoE',
+  // Электропитание
+  power_on: 'Питание включено',
+  consumption_w: 'Потребление (Вт)',
+  power_source: 'Источник питания',
+  poe_budget_w: 'Бюджет PoE (Вт)',
+  rating_a: 'Номинальный ток (А)',
+  rating_w: 'Мощность ИБП (Вт)',
+  battery_wh: 'Запас батареи (Вт·ч)',
+  input_mains: 'Есть сеть на входе',
+  step_s: 'Шаг включения (с)',
 };
 
 export function deviceTypeLabel(type: string): string {
