@@ -338,6 +338,8 @@ const SIGNAL_COLORS: Record<string, string> = {
   control: '#9C27B0',
   usb: '#E91E63',
   mains: '#E53935',
+  rs232: '#AB47BC',
+  ir: '#CE93D8',
 };
 
 export function signalColor(signalType: string): string {

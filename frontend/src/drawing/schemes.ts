@@ -149,6 +149,8 @@ const SIGNAL_GROUP: Record<SignalType, SignalGroup> = {
   usb: 'data',
   // Кабели питания на структурную и функциональную схемы не выносятся (withoutPower)
   mains: 'data',
+  rs232: 'data',
+  ir: 'data',
 };
 
 export const GROUP_STYLE: Record<SignalGroup, { style: LineStyle; name: string }> = {
@@ -170,6 +172,8 @@ const SIGNAL_SHORT: Record<SignalType, string> = {
   control: 'Упр.',
   usb: 'USB',
   mains: '~230 В',
+  rs232: 'RS-232',
+  ir: 'ИК',
 };
 
 /**

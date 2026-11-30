@@ -14,9 +14,16 @@ export const SIGNAL_TYPES = [
   'dmx',
   /** Электропитание от сети ~230 В: вход питания устройства, розетки блока розеток и ИБП. */
   'mains',
+  /** Управление по последовательному порту RS-232 / RS-422 (VISCA у камер). */
+  'rs232',
+  /** Управление ИК-излучателем, наклеенным на ИК-приёмник устройства. */
+  'ir',
 ] as const;
-/** terminal — клеммы трансляционной линии (винтовые или Phoenix); power — сетевой кабель питания. */
-export const CABLE_TYPES = ['xlr', 'trs', 'speakon', 'hdmi', 'sdi', 'cat6', 'rca', 'bnc', 'usb', 'terminal', 'power'] as const;
+/**
+ * terminal — клеммы трансляционной линии (винтовые или Phoenix); power — сетевой кабель питания;
+ * rs232 — кабель управления (DB9 или клеммы); ir — провод ИК-излучателя.
+ */
+export const CABLE_TYPES = ['xlr', 'trs', 'speakon', 'hdmi', 'sdi', 'cat6', 'rca', 'bnc', 'usb', 'terminal', 'power', 'rs232', 'ir'] as const;
 export const PORT_DIRECTIONS = ['input', 'output', 'bidirectional'] as const;
 export const DEVICE_CATEGORIES = ['audio', 'video', 'network', 'control', 'power'] as const;
 /**

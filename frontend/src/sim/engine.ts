@@ -55,6 +55,8 @@ const SIG_RU: Record<string, string> = {
   control: 'управление',
   usb: 'USB',
   mains: 'питание ~230 В',
+  rs232: 'RS-232',
+  ir: 'ИК',
 };
 
 const SINK_RU: Record<string, string> = {
@@ -525,6 +527,10 @@ export function runSimulation(devices: Device[], connections: Connection[]): Sim
   // (мультикаст), поэтому считаются разные источники потоков, а не тракты.
   for (const issue of networkLoadIssues(videoFlows, byId, signal)) warnings.push(issue);
 
+  // Управление: если в проекте есть контроллер, он должен доставать до каждого
+  // устройства с входом управления — кабелем RS-232/ИК или по той же сети
+  for (const issue of controlIssues(devices, byId, signal)) warnings.push(issue);
+
   // Кодек ВКС: дальней стороне нужны сеть, камера и микрофоны, а изображение и звук
   // собеседников выводятся на дисплей и колонки
   const flows = [...audioFlows, ...videoFlows].filter((f) => f.status !== 'error');
@@ -961,6 +967,69 @@ function networkLoadIssues(flows: SignalFlow[], byId: Record<string, Device>, co
       device: c.from.device,
       connection: c.id,
       message: `По кабелю${c.label ? ` ${c.label}` : ''} между «${a.tag ?? a.model}» и «${b.tag ?? b.model}» идут потоки видео ${names} — ${total} Мбит/с больше ${capacity >= 1000 ? `${capacity / 1000} Гбит/с` : `${capacity} Мбит/с`}: изображение будет с артефактами или пропадёт; нужен канал быстрее (10 Гбит/с, SFP+) или меньше потоков через этот кабель`,
+      severity: 'medium',
+    });
+  }
+  return issues;
+}
+
+const isLanPort = (d: Device | undefined, portId: string) => {
+  const p = d?.ports.find((x) => x.id === portId);
+  return !!p && p.type === 'cat6' && (p.signal_type === 'network' || p.signal_type === 'digital_audio');
+};
+/** Через эти устройства сеть идёт дальше; остальные — оконечные. */
+const NETWORK_NODES = new Set(['network_switch', 'poe_injector']);
+
+/** Устройства в той же сети, что и заданные: по сетевым кабелям через коммутаторы. */
+export function sameNetwork(start: string[], byId: Record<string, Device>, connections: Connection[]): Set<string> {
+  const found = new Set<string>(start);
+  const queue = [...start];
+  while (queue.length) {
+    const cur = queue.shift()!;
+    for (const c of connections) {
+      const end = c.from.device === cur ? { here: c.from.port, other: c.to } : c.to.device === cur ? { here: c.to.port, other: c.from } : null;
+      if (!end || !isLanPort(byId[cur], end.here) || !isLanPort(byId[end.other.device], end.other.port)) continue;
+      if (found.has(end.other.device)) continue;
+      found.add(end.other.device);
+      // Дальше сеть идёт только через коммутаторы (и от стартовых устройств)
+      if (NETWORK_NODES.has(byId[end.other.device]?.type)) queue.push(end.other.device);
+    }
+  }
+  return found;
+}
+
+function controlIssues(devices: Device[], byId: Record<string, Device>, connections: Connection[]): SimIssue[] {
+  const controllers = devices.filter((d) => d.type === 'controller');
+  if (controllers.length === 0) return [];
+  const name = (d: Device) => d.tag ?? d.model;
+  const net = sameNetwork(
+    controllers.map((d) => d.id),
+    byId,
+    connections
+  );
+  const issues: SimIssue[] = [];
+  for (const d of devices) {
+    const inputs = d.ports.filter((p) => (p.signal_type === 'rs232' || p.signal_type === 'ir') && p.direction === 'input');
+    if (inputs.length === 0) continue;
+    const wired = connections.some(
+      (c) => c.to.device === d.id && inputs.some((p) => p.id === c.to.port) && byId[c.from.device]?.type === 'controller'
+    );
+    if (wired || net.has(d.id)) continue;
+    const kinds = [...new Set(inputs.map((p) => (p.signal_type === 'ir' ? 'ИК' : 'RS-232')))].join(' или ');
+    issues.push({
+      type: 'not_controlled',
+      device: d.id,
+      message: `«${name(d)}» не подключён к системе управления: подключите ${kinds} от контроллера «${name(controllers[0])}»${d.ports.some((p) => isLanPort(d, p.id)) ? ' или подключите устройство к той же сети' : ''}`,
+      severity: 'low',
+    });
+  }
+  for (const panel of devices) {
+    if (panel.type !== 'touch_panel' || net.has(panel.id)) continue;
+    if (!connections.some((c) => c.from.device === panel.id || c.to.device === panel.id)) continue;
+    issues.push({
+      type: 'panel_no_controller',
+      device: panel.id,
+      message: `Сенсорная панель «${name(panel)}» не в одной сети с контроллером «${name(controllers[0])}» — кнопки панели ничем не управляют`,
       severity: 'medium',
     });
   }

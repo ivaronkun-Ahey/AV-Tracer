@@ -656,7 +656,17 @@
               "manufacturer": "Sony",
               "model": "SRG-300H",
               "full_name": "Sony SRG-300H PTZ Camera",
-              "ports": ["hdmi_out", "sdi_out"],
+              "ports": [
+                "hdmi_out",
+                "sdi_out",
+                {
+                  "id": "rs232_in",
+                  "type": "rs232",
+                  "direction": "input",
+                  "signal_type": "rs232",
+                  "label": "RS-232/422 (VISCA)"
+                }
+              ],
               "default_properties": {
                 "resolution": "1920x1080",
                 "fps": 60,
@@ -675,7 +685,18 @@
               "manufacturer": "Panasonic",
               "model": "AW-UE150",
               "full_name": "Panasonic AW-UE150 4K PTZ Camera",
-              "ports": ["hdmi_out", "sdi_out", "ip_out"],
+              "ports": [
+                "hdmi_out",
+                "sdi_out",
+                "ip_out",
+                {
+                  "id": "rs232_in",
+                  "type": "rs232",
+                  "direction": "input",
+                  "signal_type": "rs232",
+                  "label": "RS-422"
+                }
+              ],
               "default_properties": {
                 "resolution": "3840x2160",
                 "fps": 60,
@@ -697,7 +718,18 @@
               "manufacturer": "PTZOptics",
               "model": "20X-SDI",
               "full_name": "PTZOptics 20X-SDI Camera",
-              "ports": ["hdmi_out", "sdi_out", "ip_out"],
+              "ports": [
+                "hdmi_out",
+                "sdi_out",
+                "ip_out",
+                {
+                  "id": "rs232_in",
+                  "type": "rs232",
+                  "direction": "input",
+                  "signal_type": "rs232",
+                  "label": "RS-232/485 (VISCA)"
+                }
+              ],
               "default_properties": {
                 "resolution": "1920x1080",
                 "fps": 60,
@@ -719,7 +751,18 @@
               "manufacturer": "Canon",
               "model": "CR-N500",
               "full_name": "Canon CR-N500 4K PTZ Camera",
-              "ports": ["hdmi_out", "sdi_out", "ip_out"],
+              "ports": [
+                "hdmi_out",
+                "sdi_out",
+                "ip_out",
+                {
+                  "id": "rs232_in",
+                  "type": "rs232",
+                  "direction": "input",
+                  "signal_type": "rs232",
+                  "label": "RS-422"
+                }
+              ],
               "default_properties": {
                 "resolution": "3840x2160",
                 "fps": 60,
@@ -746,7 +789,7 @@
               "manufacturer": "Samsung",
               "model": "QM85R",
               "full_name": "Samsung QM85R 85\" 4K Display",
-              "ports": ["hdmi_in*3", "eth"],
+              "ports": ["hdmi_in*3", "eth", "rs232_in"],
               "default_properties": {
                 "size_inches": 85,
                 "resolution": "3840x2160",
@@ -764,7 +807,17 @@
               "manufacturer": "LG",
               "model": "75UP8000",
               "full_name": "LG 75\" 4K UHD Display",
-              "ports": ["hdmi_in*3", "eth"],
+              "ports": [
+                "hdmi_in*3",
+                "eth",
+                {
+                  "id": "ir_in",
+                  "type": "ir",
+                  "direction": "input",
+                  "signal_type": "ir",
+                  "label": "ИК-приёмник"
+                }
+              ],
               "default_properties": {
                 "size_inches": 75,
                 "resolution": "3840x2160",
@@ -782,7 +835,7 @@
               "manufacturer": "Epson",
               "model": "EB-L1755U",
               "full_name": "Epson EB-L1755U Laser Projector",
-              "ports": ["hdmi_in*2", "sdi_in", "hdbt_in", "eth"],
+              "ports": ["hdmi_in*2", "sdi_in", "hdbt_in", "eth", "rs232_in"],
               "default_properties": {
                 "lumens": 15000,
                 "resolution": "1920x1200",
@@ -800,7 +853,7 @@
               "manufacturer": "Barco",
               "model": "F90-4K13",
               "full_name": "Barco F90-4K13 Laser Projector",
-              "ports": ["hdmi_in_1", "sdi_in", "hdbt_in", "eth"],
+              "ports": ["hdmi_in_1", "sdi_in", "hdbt_in", "eth", "rs232_in"],
               "default_properties": {
                 "lumens": 13000,
                 "resolution": "4096x2160",
@@ -818,7 +871,7 @@
               "manufacturer": "Christie",
               "model": "DWU1100-GS",
               "full_name": "Christie DWU1100-GS Laser Projector",
-              "ports": ["hdmi_in_1", "sdi_in", "hdbt_in", "eth"],
+              "ports": ["hdmi_in_1", "sdi_in", "hdbt_in", "eth", "rs232_in"],
               "default_properties": {
                 "lumens": 11000,
                 "resolution": "1920x1200",
@@ -859,7 +912,7 @@
               "manufacturer": "Extron",
               "model": "IN1608",
               "full_name": "Extron IN1608 Scaling Presentation Switcher",
-              "ports": ["hdmi_in*8", "hdmi_out*2"],
+              "ports": ["hdmi_in*8", "hdmi_out*2", "rs232_in"],
               "default_properties": {
                 "inputs": 8,
                 "outputs": 2,
@@ -924,7 +977,7 @@
               "manufacturer": "Roland",
               "model": "V-60HD",
               "full_name": "Roland V-60HD Multi-Format Switcher",
-              "ports": ["sdi_in*4", "hdmi_in*2@5", "sdi_out*2", "hdmi_out"],
+              "ports": ["sdi_in*4", "hdmi_in*2@5", "sdi_out*2", "hdmi_out", "rs232_in"],
               "default_properties": {
                 "inputs": 6,
                 "outputs": 3,
@@ -944,7 +997,7 @@
               "manufacturer": "Kramer",
               "model": "VP-558",
               "full_name": "Kramer VP-558 Presentation Scaler",
-              "ports": ["hdmi_in*2", "hdmi_out"],
+              "ports": ["hdmi_in*2", "hdmi_out", "rs232_in"],
               "default_properties": {
                 "scaling": true,
                 "resolution_out": "1920x1080",
@@ -966,7 +1019,7 @@
               "manufacturer": "Lightware",
               "model": "MX2-8x8-HDMI20",
               "full_name": "Lightware MX2-8x8 HDMI Matrix",
-              "ports": ["hdmi_in*8", "hdmi_out*8"],
+              "ports": ["hdmi_in*8", "hdmi_out*8", "rs232_in"],
               "default_properties": {
                 "inputs": 8,
                 "outputs": 8,
@@ -1168,7 +1221,17 @@
               "manufacturer": "Apple",
               "model": "TV 4K",
               "full_name": "Apple TV 4K (3rd Gen)",
-              "ports": ["hdmi_out", "eth"],
+              "ports": [
+                "hdmi_out",
+                "eth",
+                {
+                  "id": "ir_in",
+                  "type": "ir",
+                  "direction": "input",
+                  "signal_type": "ir",
+                  "label": "ИК-приёмник"
+                }
+              ],
               "default_properties": {
                 "resolution": "3840x2160",
                 "fps": 60,
@@ -1290,7 +1353,19 @@
               "manufacturer": "Blackmagic Design",
               "model": "HyperDeck Studio HD Mini",
               "full_name": "Blackmagic HyperDeck Studio HD Mini",
-              "ports": ["sdi_in", "hdmi_in", "sdi_out", "hdmi_out"],
+              "ports": [
+                "sdi_in",
+                "hdmi_in",
+                "sdi_out",
+                "hdmi_out",
+                {
+                  "id": "rs232_in",
+                  "type": "rs232",
+                  "direction": "input",
+                  "signal_type": "rs232",
+                  "label": "RS-422 (deck control)"
+                }
+              ],
               "default_properties": {
                 "format": "ProRes",
                 "storage_gb": 512,
@@ -1403,7 +1478,8 @@
                   "signal_type": "analog_audio",
                   "label": "AUDIO OUT"
                 },
-                "eth"
+                "eth",
+                "rs232_in"
               ],
               "default_properties": {
                 "resolution": "1920x1080",
@@ -1508,7 +1584,7 @@
               "manufacturer": "QSC",
               "model": "Core 110f",
               "full_name": "QSC Core 110f Audio Processor",
-              "ports": ["xlr_in*8", "dante_in", "xlr_out*8", "dante_out"],
+              "ports": ["xlr_in*8", "dante_in", "xlr_out*8", "dante_out", "rs232_in"],
               "default_properties": {
                 "input_gain": 0,
                 "gain": 0,
@@ -1533,7 +1609,7 @@
               "manufacturer": "Biamp",
               "model": "TesiraFORTE X",
               "full_name": "Biamp TesiraFORTE X Audio DSP",
-              "ports": ["xlr_in*4", "dante_in", "xlr_out*4", "dante_out"],
+              "ports": ["xlr_in*4", "dante_in", "xlr_out*4", "dante_out", "rs232_in"],
               "default_properties": {
                 "input_gain": 0,
                 "gain": 0,
@@ -1563,7 +1639,7 @@
               "manufacturer": "Crestron",
               "model": "CP3",
               "full_name": "Crestron CP3 Control Processor",
-              "ports": ["eth"],
+              "ports": ["eth", "rs232_out*3", "ir_out*8"],
               "default_properties": {
                 "control": true,
                 "programming": "simpl"
@@ -1584,7 +1660,7 @@
               "manufacturer": "Extron",
               "model": "IPCP Pro 550",
               "full_name": "Extron IPCP Pro 550 Control Processor",
-              "ports": ["eth"],
+              "ports": ["eth", "rs232_out*8", "ir_out*8"],
               "default_properties": {
                 "control": true,
                 "programming": "global_scripter"
@@ -1605,7 +1681,7 @@
               "manufacturer": "AMX",
               "model": "NX-3200",
               "full_name": "AMX NetLinx NX-3200 Controller",
-              "ports": ["eth"],
+              "ports": ["eth", "rs232_out*8", "ir_out*8"],
               "default_properties": {
                 "control": true,
                 "programming": "netlinx"

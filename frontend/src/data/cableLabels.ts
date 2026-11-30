@@ -24,6 +24,8 @@ export function cablePrefix(signal: SignalType | undefined, cable: CableType): s
       return 'N';
     case 'control':
     case 'dmx':
+    case 'rs232':
+    case 'ir':
       return 'C';
     case 'usb':
       return 'U';

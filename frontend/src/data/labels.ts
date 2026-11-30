@@ -90,6 +90,8 @@ export const SIGNAL_LABELS: Record<SignalType, string> = {
   control: 'Управление',
   usb: 'USB',
   mains: 'Питание ~230 В',
+  rs232: 'RS-232 (управление)',
+  ir: 'ИК (управление)',
 };
 
 export const DIRECTION_LABELS: Record<string, string> = {

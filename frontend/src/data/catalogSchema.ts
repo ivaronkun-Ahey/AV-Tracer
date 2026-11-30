@@ -52,6 +52,11 @@ const PORT_RULES: Array<[RegExp, CableType, PortDirection, SignalType]> = [
   [/^eth/, 'cat6', 'bidirectional', 'network'],
   [/^usb_in/, 'usb', 'input', 'usb'],
   [/^usb_out/, 'usb', 'output', 'usb'],
+  // Управление: COM- и ИК-выходы контроллера, входы управляемых устройств
+  [/^rs232_in/, 'rs232', 'input', 'rs232'],
+  [/^rs232_out/, 'rs232', 'output', 'rs232'],
+  [/^ir_in/, 'ir', 'input', 'ir'],
+  [/^ir_out/, 'ir', 'output', 'ir'],
   // Питание: вход устройства, розетки блока розеток/ИБП, проходной выход питания светового прибора
   [/^pwr_in/, 'power', 'input', 'mains'],
   [/^pwr_(out|thru)/, 'power', 'output', 'mains'],
