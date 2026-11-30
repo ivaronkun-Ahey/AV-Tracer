@@ -4,6 +4,7 @@ import {
   DEVICE_CATEGORIES,
   PORT_DIRECTIONS,
   SIGNAL_TYPES,
+  RACK_VENTILATION,
   Connection,
   Device,
   ProjectDoc,
@@ -91,6 +92,7 @@ const rackSchema = z.object({
   name: text(64).min(1, 'пустое название шкафа'),
   units: z.number().int().min(1).max(MAX_RACK_UNITS, `шкаф выше ${MAX_RACK_UNITS}U`),
   room: identifierSchema(100).optional(),
+  ventilation: z.enum(RACK_VENTILATION).optional(),
 });
 
 const metaField = text(200).optional();

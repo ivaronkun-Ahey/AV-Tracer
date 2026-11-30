@@ -9,8 +9,7 @@ import {
   ProjectMeta,
   Rack,
   Room,
-  RoomSize,
-} from '../types/device.types';
+  RoomSize, RackVentilation } from '../types/device.types';
 import { connectionProblem, PortRef } from './connectionRules';
 import { nextDeviceTag, withDeviceTags } from '../data/deviceTags';
 import { connectionPrefix, nextCableLabel, withCableLabels } from '../data/cableLabels';
@@ -347,10 +346,13 @@ const canvasSlice = createSlice({
       state.racks.push({ ...rack, name });
     },
 
-    updateRack: (state, action: PayloadAction<{ id: string; name?: string; units?: number; room?: string | null }>) => {
+    updateRack: (
+      state,
+      action: PayloadAction<{ id: string; name?: string; units?: number; room?: string | null; ventilation?: RackVentilation }>
+    ) => {
       const rack = state.racks.find((r) => r.id === action.payload.id);
       if (!rack) return;
-      const { name, units, room } = action.payload;
+      const { name, units, room, ventilation } = action.payload;
       if (name !== undefined && (!name.trim() || name.trim().length > 64)) return;
       if (units !== undefined) {
         if (!Number.isInteger(units) || units < 1 || units > MAX_RACK_UNITS) return;
@@ -364,6 +366,8 @@ const canvasSlice = createSlice({
       pushHistory(state, { key: `rack:${rack.id}`, keepSimulation: true });
       if (name !== undefined) rack.name = name.trim();
       if (units !== undefined) rack.units = units;
+      if (ventilation === 'fans') rack.ventilation = 'fans';
+      else if (ventilation === 'passive') delete rack.ventilation;
       if (room === null) delete rack.room;
       else if (room) {
         rack.room = room;

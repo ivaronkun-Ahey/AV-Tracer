@@ -71,6 +71,9 @@ test('шкафы: добавить шкаф, поставить оборудов
   expect(saved.schemaVersion).toBe(6);
   expect(saved.devices.find((d: { tag: string }) => d.tag === 'ENC-01').rack).toEqual({ rack: saved.racks[0].id, u: 12 });
 
+  // Питание и тепло шкафа: два кодера NVX питаются по PoE — тепло небольшое
+  await expect(rack.getByTestId('rack-power-ШТ-1')).toContainText('тепло');
+
   // Чертёж: схема расположения оборудования
   await page.getByRole('button', { name: 'Экспорт' }).click();
   await page.getByText('Чертежи (ГОСТ СПДС)…').click();

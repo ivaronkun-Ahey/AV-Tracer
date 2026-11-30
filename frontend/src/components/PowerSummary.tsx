@@ -4,6 +4,7 @@ import { useAppSelector } from '../store';
 import { formatWatts, powerReport } from '../features/powerReport';
 import { deviceTags } from '../data/deviceTags';
 import { ampsOf, POE_LABEL, PowerTotals } from '../sim/power';
+import { RACK_HEAT_LIMIT_W, rackVentilation } from '../data/racks';
 
 const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 
@@ -23,7 +24,11 @@ const PowerSummary: React.FC = () => {
 
   const groups: Array<[string, PowerTotals]> = [
     ...report.rooms.map((g) => [g.name, g.totals] as [string, PowerTotals]),
-    ...report.racks.map((g) => [`шкаф ${g.name}`, g.totals] as [string, PowerTotals]),
+    ...report.racks.map((g) => {
+      const rack = racks.find((r) => r.name === g.name);
+      const hot = !!rack && g.totals.watts > RACK_HEAT_LIMIT_W[rackVentilation(rack)];
+      return [`шкаф ${g.name}${hot ? ' — перегрев' : ''}`, g.totals] as [string, PowerTotals];
+    }),
   ];
   const loads = [
     ...analysis.sources.map((s) => ({

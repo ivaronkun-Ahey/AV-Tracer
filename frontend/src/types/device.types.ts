@@ -109,7 +109,12 @@ export interface Rack {
   units: number;
   /** Помещение, в котором стоит шкаф. */
   room?: string;
+  /** Вентиляция: без вентиляторов (по умолчанию) или с вентиляторным модулем. */
+  ventilation?: RackVentilation;
 }
+
+export const RACK_VENTILATION = ['passive', 'fans'] as const;
+export type RackVentilation = (typeof RACK_VENTILATION)[number];
 
 /** Место устройства в шкафу: нижний занятый юнит (юниты нумеруются снизу, с 1). */
 export interface RackPlace {

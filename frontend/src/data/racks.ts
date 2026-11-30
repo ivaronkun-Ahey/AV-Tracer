@@ -1,4 +1,4 @@
-import { Device, Rack, RackPlace } from '../types/device.types';
+import { Device, Rack, RackPlace, RackVentilation } from '../types/device.types';
 
 /**
  * Шкафы 19″: высота устройства в юнитах берётся из каталога (specs.rack_units),
@@ -57,6 +57,17 @@ export function rackBom(racks: Rack[]): Array<{ units: number; qty: number; name
 }
 
 export const rackTitle = (units: number) => `Шкаф телекоммуникационный 19″, ${units}U`;
+
+/**
+ * Сколько тепла шкаф отводит без кондиционирования, Вт (ориентир): закрытый
+ * шкаф без вентиляторов — около 500 Вт, с вентиляторным модулем в крыше — около 2 кВт.
+ */
+export const RACK_HEAT_LIMIT_W: Record<RackVentilation, number> = { passive: 500, fans: 2000 };
+export const VENTILATION_LABEL: Record<RackVentilation, string> = {
+  passive: 'без вентиляторов',
+  fans: 'вентиляторный модуль',
+};
+export const rackVentilation = (rack: Rack): RackVentilation => rack.ventilation ?? 'passive';
 
 /** Занято юнитов в шкафу. */
 export const usedUnits = (devices: Device[], rack: Rack) =>

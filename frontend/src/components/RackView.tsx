@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Box,
   Typography,
@@ -20,9 +20,11 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useAppDispatch, useAppSelector } from '../store';
 import { addRack, placeInRack, removeFromRack, removeRack, selectDevice, setRoomFilter, updateRack } from '../features/canvasSlice';
-import { DEFAULT_RACK_UNITS, rackUnits, usedUnits } from '../data/racks';
+import { DEFAULT_RACK_UNITS, RACK_HEAT_LIMIT_W, rackUnits, rackVentilation, usedUnits, VENTILATION_LABEL } from '../data/racks';
+import { analyzePower, powerTotals } from '../sim/power';
+import { formatWatts } from '../features/powerReport';
 import { DEVICE_TYPE_LABELS } from '../data/labels';
-import { Device, Rack } from '../types/device.types';
+import { Device, Rack, RACK_VENTILATION, RackVentilation } from '../types/device.types';
 
 /** Высота юнита на экране, px. */
 const ROW = 22;
@@ -40,17 +42,28 @@ const RackDialog: React.FC<{ rack: Rack | null; open: boolean; onClose: () => vo
   const [name, setName] = useState('');
   const [units, setUnits] = useState(DEFAULT_RACK_UNITS);
   const [room, setRoom] = useState('');
+  const [ventilation, setVentilation] = useState<RackVentilation>('passive');
 
   const reset = () => {
     setName(rack?.name ?? `Шкаф ${racks.length + 1}`);
     setUnits(rack?.units ?? DEFAULT_RACK_UNITS);
     setRoom(rack?.room ?? roomFilter ?? '');
+    setVentilation(rack?.ventilation ?? 'passive');
   };
 
   const save = () => {
     if (!name.trim()) return;
-    if (rack) dispatch(updateRack({ id: rack.id, name, units, room: room || null }));
-    else dispatch(addRack({ id: `rack_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, name, units, ...(room ? { room } : {}) }));
+    if (rack) dispatch(updateRack({ id: rack.id, name, units, room: room || null, ventilation }));
+    else
+      dispatch(
+        addRack({
+          id: `rack_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name,
+          units,
+          ...(room ? { room } : {}),
+          ...(ventilation === 'fans' ? { ventilation } : {}),
+        })
+      );
     onClose();
   };
 
@@ -101,6 +114,22 @@ const RackDialog: React.FC<{ rack: Rack | null; open: boolean; onClose: () => vo
               </option>
             ))}
           </TextField>
+          <TextField
+            select
+            size="small"
+            label="Вентиляция"
+            value={ventilation}
+            onChange={(e) => setVentilation(e.target.value as RackVentilation)}
+            SelectProps={{ native: true }}
+            InputLabelProps={{ shrink: true }}
+            helperText={`Отводит тепла без кондиционирования: около ${RACK_HEAT_LIMIT_W[ventilation]} Вт`}
+          >
+            {RACK_VENTILATION.map((v) => (
+              <option key={v} value={v}>
+                {VENTILATION_LABEL[v]}
+              </option>
+            ))}
+          </TextField>
         </Stack>
       </DialogContent>
       <DialogActions>
@@ -127,6 +156,11 @@ const RackColumn: React.FC<{ rack: Rack; dragging: string | null; setDragging: (
   const inRack = devices.filter((d) => d.rack?.rack === rack.id);
   const room = rooms.find((r) => r.id === rack.room);
   const used = usedUnits(devices, rack);
+  const connections = useAppSelector((s) => s.canvas.connections);
+  const analysis = useMemo(() => analyzePower(devices, connections), [devices, connections]);
+  const power = powerTotals(inRack, analysis);
+  const heatLimit = RACK_HEAT_LIMIT_W[rackVentilation(rack)];
+  const hot = power.watts > heatLimit;
   const canPlaceSelected = !!selected && !!rackUnits(selected) && selected.rack?.rack !== rack.id;
 
   const drop = (e: React.DragEvent, topU: number) => {
@@ -165,6 +199,14 @@ const RackColumn: React.FC<{ rack: Rack; dragging: string | null; setDragging: (
         {room ? `${room.name} · ` : ''}
         занято {used}U из {rack.units}U
       </Typography>
+      {power.devices > 0 && (
+        <Typography variant="body2" sx={{ color: hot ? 'warning.main' : 'text.secondary' }} data-testid={`rack-power-${rack.name}`}>
+          {formatWatts(power.watts)} ({String(power.amps).replace('.', ',')} А) · тепло {power.btu} БТЕ/ч
+          {hot
+            ? ` — больше, чем отводит шкаф ${VENTILATION_LABEL[rackVentilation(rack)]} (≈${heatLimit} Вт): ${rackVentilation(rack) === 'passive' ? 'поставьте вентиляторный модуль' : 'нужно кондиционирование'}`
+            : ''}
+        </Typography>
+      )}
       <Button
         size="small"
         sx={{ my: 0.5 }}

@@ -12,7 +12,8 @@ import reducer, {
 import { createDevice, findEquipment } from './equipment';
 import { parseProjectDoc, serializeProject } from './projectSchema';
 import { SCHEMA_VERSION } from './migrations';
-import { freePlace, placeProblem, rackUnits, usedUnits } from './racks';
+import { freePlace, placeProblem, rackUnits, rackVentilation, RACK_HEAT_LIMIT_W, usedUnits } from './racks';
+import { analyzePower, powerTotals } from '../sim/power';
 import { Device, Rack } from '../types/device.types';
 
 const device = (eq: string, id: string): Device => ({ ...createDevice(findEquipment(eq)!, id, { x: 0, y: 0 }), tag: id.toUpperCase() });
@@ -95,5 +96,27 @@ describe('шкафы 19″', () => {
     s = reducer(s, removeRack('r1'));
     expect(s.racks).toEqual([]);
     expect(s.devices.every((d) => !d.rack)).toBe(true);
+  });
+});
+
+describe('шкафы: вентиляция и тепло', () => {
+  it('вентиляция хранится в проекте и меняется; по умолчанию — без вентиляторов', () => {
+    let state = reducer(undefined, addRack(RACK));
+    expect(rackVentilation(state.racks[0])).toBe('passive');
+    state = reducer(state, updateRack({ id: 'r1', ventilation: 'fans' }));
+    expect(state.racks[0].ventilation).toBe('fans');
+    const saved = serializeProject({ devices: [], connections: [], rooms: [], racks: state.racks });
+    const parsed = parseProjectDoc(JSON.parse(JSON.stringify(saved)));
+    expect(parsed.ok && parsed.racks[0].ventilation).toBe('fans');
+    state = reducer(state, updateRack({ id: 'r1', ventilation: 'passive' }));
+    expect(state.racks[0].ventilation).toBeUndefined();
+  });
+
+  it('два усилителя в шкафу без вентиляторов — тепла больше, чем шкаф отводит', () => {
+    const amps = [device('crown-xls2502', 'a1'), device('crown-xls2502', 'a2')].map((d, i) => ({ ...d, rack: { rack: 'r1', u: 1 + i * 2 } }));
+    const t = powerTotals(amps, analyzePower(amps, []));
+    expect(t.watts).toBe(600);
+    expect(t.watts).toBeGreaterThan(RACK_HEAT_LIMIT_W.passive);
+    expect(t.watts).toBeLessThan(RACK_HEAT_LIMIT_W.fans);
   });
 });
